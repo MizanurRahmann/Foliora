@@ -1,6 +1,7 @@
 mod books;
 mod commands;
 mod db;
+mod decorations;
 mod error;
 mod files;
 mod items;
@@ -57,6 +58,9 @@ pub fn run() {
             commands::swap_books,
             commands::read_book_file,
             commands::save_reading_progress,
+            commands::list_catalog,
+            commands::add_decoration,
+            commands::remove_decoration,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

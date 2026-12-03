@@ -9,7 +9,10 @@ use crate::error::{AppError, AppResult};
 pub struct Db(pub Mutex<Connection>);
 
 // Each entry is applied in its own transaction; `user_version` equals the number of applied entries.
-const MIGRATIONS: &[&str] = &[include_str!("../../migrations/0001_init.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../../migrations/0001_init.sql"),
+    include_str!("../../migrations/0002_decorations.sql"),
+];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
 

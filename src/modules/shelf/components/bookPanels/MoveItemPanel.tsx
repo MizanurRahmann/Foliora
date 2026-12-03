@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { AppError } from "../../../../api/error";
 import SidePanel from "../../../global/components/sidePanel/SidePanel";
-import type { BookSummary, ShelfData } from "../../types";
+import type { ShelfData } from "../../types";
 import { findBook, slotLabel } from "../../utils/library";
-import { moveTargets, swapPartners } from "../../utils/moves";
+import { findItem, itemName, moveTargets, swapPartners } from "../../utils/moves";
 import "../addBookPanel/AddBookPanel.scss";
 import "./BookPanels.scss";
 
-interface MoveBookPanelProps {
+interface MoveItemPanelProps {
   isOpen: boolean;
-  book: BookSummary | null;
+  // The shelf item to move: a book or a decoration.
+  itemId: number | null;
   shelves: readonly ShelfData[];
   onClose: () => void;
   onMove: (itemId: number, shelfId: number, start: number) => Promise<AppError | null>;
@@ -18,15 +19,15 @@ interface MoveBookPanelProps {
 }
 
 // The keyboard route to what drag and drop does. It offers only targets the placement rules accept.
-function MoveBookPanel({ isOpen, book, shelves, onClose, onMove, onSwap }: MoveBookPanelProps) {
+// Books can also exchange places with another book; decorations can only move.
+function MoveItemPanel({ isOpen, itemId, shelves, onClose, onMove, onSwap }: MoveItemPanelProps) {
   const [shelfId, setShelfId] = useState<number | null>(null);
   const [start, setStart] = useState<number | null>(null);
   const [partnerId, setPartnerId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
 
-  const found = book ? findBook(shelves, book.id) : null;
-  const itemId = found?.item.id ?? null;
+  const found = itemId === null ? null : findItem(shelves, itemId);
 
   const targets = useMemo(() => (itemId === null ? [] : moveTargets(shelves, itemId)), [shelves, itemId]);
   const partners = useMemo(() => (itemId === null ? [] : swapPartners(shelves, itemId)), [shelves, itemId]);
@@ -65,15 +66,15 @@ function MoveBookPanel({ isOpen, book, shelves, onClose, onMove, onSwap }: MoveB
 
   return (
     <SidePanel isOpen={isOpen} title="Move To" onClose={onClose} footer={footer}>
-      {book && found && (
+      {found && (
         <div className="book-panel">
           <p>
-            Move <strong>{book.title}</strong>, now at {found.shelf.name}, {slotLabel(found.item.start, span)}.
+            Move <strong>{itemName(found.item)}</strong>, now at {found.shelf.name}, {slotLabel(found.item.start, span)}.
           </p>
 
           {nothingToDo && (
             <p className="book-panel__note">
-              There is nowhere this book can go right now. Free up some space or remove a book first.
+              There is nowhere this can go right now. Free up some space first.
             </p>
           )}
 
@@ -173,4 +174,4 @@ function MoveBookPanel({ isOpen, book, shelves, onClose, onMove, onSwap }: MoveB
   );
 }
 
-export default MoveBookPanel;
+export default MoveItemPanel;

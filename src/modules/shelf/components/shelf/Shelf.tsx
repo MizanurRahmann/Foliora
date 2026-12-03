@@ -2,15 +2,17 @@ import { useState, type CSSProperties, type DragEvent } from "react";
 
 import "./Shelf.scss";
 
+import Decoration from "../../../decorations/components/Decoration";
 import { canPlace, planSwap, type ShelfLayout } from "../../placement";
-import type { BookSummary, ShelfData } from "../../types";
+import type { BookSummary, ShelfData, ShelfItem } from "../../types";
 import Book, { type MenuAnchor } from "../book/Book";
 import ShelfSpace from "../shelfSpace/ShelfSpace";
 
-// The item being dragged. `span` is how many slots it covers.
+// The item being dragged. `span` is how many slots it covers. Only books exchange places.
 export interface DragInfo {
   itemId: number;
   span: number;
+  isBook: boolean;
 }
 
 interface ShelfProps {
@@ -19,8 +21,10 @@ interface ShelfProps {
   layouts: readonly ShelfLayout[];
   drag?: DragInfo | null;
   highlightedBookId?: number | null;
-  movedBookId?: number | null;
+  // The shelf item that has just moved, for a short settle animation.
+  movedItemId?: number | null;
   onOpenBookMenu?: (book: BookSummary, anchor: MenuAnchor) => void;
+  onOpenDecorationMenu?: (item: ShelfItem, anchor: MenuAnchor) => void;
   onOpenBook?: (book: BookSummary, element: HTMLElement) => void;
   onDragStart?: (info: DragInfo) => void;
   onDragEnd?: () => void;
@@ -35,8 +39,9 @@ function Shelf({
   layouts,
   drag = null,
   highlightedBookId = null,
-  movedBookId = null,
+  movedItemId = null,
   onOpenBookMenu,
+  onOpenDecorationMenu,
   onOpenBook,
   onDragStart,
   onDragEnd,
@@ -80,21 +85,30 @@ function Shelf({
     if (dragged && canStartAt(position)) onMove?.(dragged.itemId, shelf.id, position);
   };
 
-  const handleItemOver = (itemId: number, event: DragEvent<HTMLDivElement>) => {
+  // Dropping on another item exchanges the two, which only books do and only when both fit.
+  const canSwapWith = (dragged: DragInfo | null, target: ShelfItem) =>
+    !!dragged && dragged.isBook && !!target.book && !!planSwap(layouts, dragged.itemId, target.id);
+
+  const handleItemOver = (target: ShelfItem, event: DragEvent<HTMLDivElement>) => {
     if (!drag) return;
     setHoverStart(null);
-    setSwapOver(itemId);
-    if (planSwap(layouts, drag.itemId, itemId)) {
+    setSwapOver(target.id);
+    if (canSwapWith(drag, target)) {
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
     }
   };
 
-  const handleItemDrop = (itemId: number, event: DragEvent<HTMLDivElement>) => {
+  const handleItemDrop = (target: ShelfItem, event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     const dragged = drag;
     clear();
-    if (dragged && planSwap(layouts, dragged.itemId, itemId)) onSwap?.(dragged.itemId, itemId);
+    if (dragged && canSwapWith(dragged, target)) onSwap?.(dragged.itemId, target.id);
+  };
+
+  const endDrag = () => {
+    clear();
+    onDragEnd?.();
   };
 
   return (
@@ -118,16 +132,10 @@ function Shelf({
         />
       ))}
 
-      {/* Decorations are drawn once the decoration library exists. */}
       {shelf.items.map((item) => {
-        if (!item.book) return null;
+        if (!item.book && !item.decoration) return null;
         const isDragged = drag?.itemId === item.id;
-        const swapState =
-          drag && !isDragged && swapOver === item.id
-            ? planSwap(layouts, drag.itemId, item.id)
-              ? "ok"
-              : "bad"
-            : null;
+        const swapState = drag && !isDragged && swapOver === item.id ? (canSwapWith(drag, item) ? "ok" : "bad") : null;
         const className = [
           "shelf__item",
           isDragged && "shelf__item--dragged",
@@ -141,24 +149,32 @@ function Shelf({
             key={item.id}
             className={className}
             style={{ gridColumn: `${item.start} / span ${item.span}` }}
-            onDragOver={isDragged ? undefined : (event) => handleItemOver(item.id, event)}
-            onDrop={isDragged ? undefined : (event) => handleItemDrop(item.id, event)}
+            onDragOver={isDragged ? undefined : (event) => handleItemOver(item, event)}
+            onDrop={isDragged ? undefined : (event) => handleItemDrop(item, event)}
           >
-            <Book
-              book={item.book}
-              itemId={item.id}
-              span={item.span}
-              isNew={item.book.id === highlightedBookId}
-              isMoved={item.book.id === movedBookId}
-              isDragging={isDragged}
-              onOpenMenu={onOpenBookMenu}
-              onOpen={onOpenBook}
-              onDragStart={onDragStart}
-              onDragEnd={() => {
-                clear();
-                onDragEnd?.();
-              }}
-            />
+            {item.book ? (
+              <Book
+                book={item.book}
+                itemId={item.id}
+                span={item.span}
+                isNew={item.book.id === highlightedBookId}
+                isMoved={item.id === movedItemId}
+                isDragging={isDragged}
+                onOpenMenu={onOpenBookMenu}
+                onOpen={onOpenBook}
+                onDragStart={(info) => onDragStart?.({ ...info, isBook: true })}
+                onDragEnd={endDrag}
+              />
+            ) : (
+              <Decoration
+                item={item}
+                isMoved={item.id === movedItemId}
+                isDragging={isDragged}
+                onOpenMenu={onOpenDecorationMenu}
+                onDragStart={(info) => onDragStart?.({ ...info, isBook: false })}
+                onDragEnd={endDrag}
+              />
+            )}
           </div>
         );
       })}

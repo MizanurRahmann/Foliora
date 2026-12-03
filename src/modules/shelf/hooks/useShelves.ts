@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { toAppError, type AppError } from "../../../api/error";
+import { addDecoration, removeDecoration } from "../../../api/decorations";
 import { moveItem, swapBooks } from "../../../api/items";
 import { addBook, refreshFileStatus, relinkBook, removeBook, updateBook } from "../../../api/books";
 import {
@@ -18,6 +19,10 @@ type Status = "loading" | "ready" | "error";
 export type ActionResult = Promise<AppError | null>;
 
 export type AddBookOutcome = { error: AppError } | { error: null; bookId: number; shelves: ShelfData[] };
+
+export type AddDecorationOutcome =
+  | { error: AppError }
+  | { error: null; decorationId: number; shelves: ShelfData[] };
 
 export function useShelves() {
   const [shelves, setShelves] = useState<ShelfData[]>([]);
@@ -70,6 +75,19 @@ export function useShelves() {
     }
   }, []);
 
+  const placeDecoration = useCallback(
+    async (catalogId: number, at?: { shelfId: number; start: number }): Promise<AddDecorationOutcome> => {
+      try {
+        const result = await addDecoration(catalogId, at);
+        setShelves(result.shelves);
+        return { error: null, decorationId: result.decorationId, shelves: result.shelves };
+      } catch (err) {
+        return { error: toAppError(err) };
+      }
+    },
+    [],
+  );
+
   // Quietly re-reads the shelves, for changes made outside these actions (reading progress, file status).
   const refresh = useCallback(async () => {
     try {
@@ -93,6 +111,8 @@ export function useShelves() {
     moveItem: (itemId: number, shelfId: number, start: number) => run(() => moveItem(itemId, shelfId, start)),
     swapBooks: (itemA: number, itemB: number) => run(() => swapBooks(itemA, itemB)),
     addBook: add,
+    addDecoration: placeDecoration,
+    removeDecoration: (id: number) => run(() => removeDecoration(id)),
     editBook: (id: number, fields: BookFields) => run(() => updateBook(id, fields)),
     deleteBook: (id: number, deleteFile: boolean) => run(() => removeBook(id, deleteFile)),
     relinkBook: (id: number, path: string, acceptChanged: boolean) =>

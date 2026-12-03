@@ -22,13 +22,31 @@ export interface BookSummary {
   createdAt: string;
 }
 
-// Exactly one of `book` and `decorationId` is set.
+// Mirrors src-tauri/src/shelves.rs.
+export interface DecorationSummary {
+  id: number;
+  catalogId: number;
+  // The user's name for it, or else the catalog's.
+  name: string;
+  assetKey: string;
+}
+
+// Exactly one of `book` and `decoration` is set.
 export interface ShelfItem {
   id: number;
   start: number;
   span: number;
   book: BookSummary | null;
-  decorationId: number | null;
+  decoration: DecorationSummary | null;
+}
+
+// A decoration that can be added (src-tauri/src/decorations.rs).
+export interface CatalogEntry {
+  id: number;
+  name: string;
+  category: string;
+  assetKey: string;
+  defaultSpan: number;
 }
 
 export interface ShelfData {

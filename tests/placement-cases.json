@@ -29,7 +29,13 @@
     { "name": "ignoring the item itself, shifted", "capacity": 10, "items": [{ "id": 1, "start": 3, "span": 2 }], "ignore": [1], "span": 3, "start": 2, "expect": true },
     { "name": "ignoring one item does not ignore another", "capacity": 10, "items": [{ "id": 1, "start": 3, "span": 2 }, { "id": 2, "start": 6, "span": 1 }], "ignore": [1], "span": 3, "start": 4, "expect": false },
     { "name": "one-slot gap fits one", "capacity": 10, "items": [{ "id": 1, "start": 1, "span": 2 }, { "id": 2, "start": 4, "span": 2 }], "span": 1, "start": 3, "expect": true },
-    { "name": "one-slot gap does not fit two", "capacity": 10, "items": [{ "id": 1, "start": 1, "span": 2 }, { "id": 2, "start": 4, "span": 2 }], "span": 2, "start": 3, "expect": false }
+    { "name": "one-slot gap does not fit two", "capacity": 10, "items": [{ "id": 1, "start": 1, "span": 2 }, { "id": 2, "start": 4, "span": 2 }], "span": 2, "start": 3, "expect": false },
+    {"name": "decoration: a book cannot go over a vase", "capacity": 10, "items": [{"id": 90, "start": 4, "span": 2}], "span": 1, "start": 5, "expect": false},
+    {"name": "decoration: a vase cannot cover a book", "capacity": 10, "items": [{"id": 1, "start": 3, "span": 1}], "span": 2, "start": 2, "expect": false},
+    {"name": "decoration: cannot overlap another decoration", "capacity": 10, "items": [{"id": 90, "start": 4, "span": 2}], "span": 2, "start": 5, "expect": false},
+    {"name": "decoration: fits exactly between a book and a decoration", "capacity": 10, "items": [{"id": 1, "start": 3, "span": 1}, {"id": 90, "start": 6, "span": 2}], "span": 2, "start": 4, "expect": true},
+    {"name": "decoration: a moved vase may overlap its own old place", "capacity": 10, "items": [{"id": 90, "start": 4, "span": 2}], "ignore": [90], "span": 2, "start": 5, "expect": true},
+    {"name": "decoration: cannot hang past the shelf end", "capacity": 10, "items": [], "span": 2, "start": 10, "expect": false}
   ],
 
   "firstFit": [
@@ -42,7 +48,10 @@
     { "name": "list order, not id order, decides", "shelves": [{ "id": 9, "capacity": 5, "items": [] }, { "id": 2, "capacity": 5, "items": [] }], "span": 1, "expect": { "shelfId": 9, "start": 1 } },
     { "name": "no shelf is large enough", "shelves": [{ "id": 1, "capacity": 3, "items": [{ "id": 1, "start": 1, "span": 3 }] }, { "id": 2, "capacity": 2, "items": [] }], "span": 3, "expect": null },
     { "name": "span larger than every shelf", "shelves": [{ "id": 1, "capacity": 4, "items": [] }], "span": 5, "expect": null },
-    { "name": "no shelves", "shelves": [], "span": 1, "expect": null }
+    { "name": "no shelves", "shelves": [], "span": 1, "expect": null },
+    {"name": "decoration: skips a one-slot gap it does not fit", "shelves": [{"id": 1, "capacity": 6, "items": [{"id": 1, "start": 1, "span": 1}, {"id": 2, "start": 3, "span": 1}]}], "span": 2, "expect": {"shelfId": 1, "start": 4}},
+    {"name": "decoration: moves on when a shelf is full of books and decorations", "shelves": [{"id": 1, "capacity": 4, "items": [{"id": 1, "start": 1, "span": 2}, {"id": 90, "start": 3, "span": 2}]}, {"id": 2, "capacity": 4, "items": []}], "span": 2, "expect": {"shelfId": 2, "start": 1}},
+    {"name": "decoration: no room anywhere for a two-slot vase", "shelves": [{"id": 1, "capacity": 3, "items": [{"id": 1, "start": 1, "span": 1}, {"id": 90, "start": 3, "span": 1}]}], "span": 2, "expect": null}
   ],
 
   "swap": [

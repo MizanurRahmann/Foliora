@@ -25,8 +25,8 @@ const book = (id: number, overrides: Partial<BookSummary> = {}): BookSummary => 
 });
 
 const shelves: ShelfData[] = [
-  { id: 1, name: "Shelf 1", capacity: 10, sortOrder: 1, items: [{ id: 1, start: 1, span: 1, book: book(1), decorationId: null }] },
-  { id: 2, name: "Reading", capacity: 10, sortOrder: 2, items: [{ id: 2, start: 3, span: 2, book: book(2), decorationId: null }] },
+  { id: 1, name: "Shelf 1", capacity: 10, sortOrder: 1, items: [{ id: 1, start: 1, span: 1, book: book(1), decoration: null }] },
+  { id: 2, name: "Reading", capacity: 10, sortOrder: 2, items: [{ id: 2, start: 3, span: 2, book: book(2), decoration: null }] },
 ];
 
 describe("findBook / describePlacement", () => {

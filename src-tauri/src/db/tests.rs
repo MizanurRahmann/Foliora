@@ -238,8 +238,7 @@ fn deleting_a_book_or_decoration_removes_its_placement() {
     place(&conn, 1, a, 1, 1).unwrap();
 
     conn.execute_batch(
-        "INSERT INTO decoration_catalog (name, category, asset_key) VALUES ('Vase', 'DECORATION', 'vase');
-         INSERT INTO decorations (catalog_id) VALUES (1);
+        "INSERT INTO decorations (catalog_id) VALUES (1);
          INSERT INTO shelf_items (shelf_id, decoration_id, start_slot, span_slots) VALUES (1, 1, 2, 2);",
     )
     .unwrap();
@@ -257,8 +256,7 @@ fn deleting_a_book_or_decoration_removes_its_placement() {
 fn referenced_catalog_entry_cannot_be_deleted() {
     let conn = db();
     conn.execute_batch(
-        "INSERT INTO decoration_catalog (name, category, asset_key) VALUES ('Vase', 'DECORATION', 'vase');
-         INSERT INTO decorations (catalog_id) VALUES (1);",
+        "INSERT INTO decorations (catalog_id) VALUES (1);",
     )
     .unwrap();
     let err = conn
@@ -273,8 +271,7 @@ fn item_must_reference_exactly_one_of_book_or_decoration() {
     let conn = db();
     let a = add_book(&conn, "a");
     conn.execute_batch(
-        "INSERT INTO decoration_catalog (name, category, asset_key) VALUES ('Vase', 'DECORATION', 'vase');
-         INSERT INTO decorations (catalog_id) VALUES (1);",
+        "INSERT INTO decorations (catalog_id) VALUES (1);",
     )
     .unwrap();
 
@@ -335,4 +332,20 @@ fn errors_serialize_with_code_and_message() {
     let json = serde_json::to_value(AppError::SlotOccupied).unwrap();
     assert_eq!(json["code"], "SLOT_OCCUPIED");
     assert!(json["message"].as_str().unwrap().contains("occupied"));
+}
+
+#[test]
+fn seeds_the_decoration_catalog() {
+    let conn = db();
+    let mut stmt = conn
+        .prepare("SELECT asset_key, default_span, is_active FROM decoration_catalog ORDER BY id")
+        .unwrap();
+    let rows: Vec<(String, i64, i64)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let keys: Vec<&str> = rows.iter().map(|(key, _, _)| key.as_str()).collect();
+    assert_eq!(keys, ["vase", "clock", "calendar", "plant", "globe", "photo-frame"]);
+    assert!(rows.iter().all(|(_, span, active)| *span >= 1 && *active == 1));
 }

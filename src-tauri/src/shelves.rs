@@ -28,7 +28,17 @@ pub struct BookSummary {
     pub created_at: String,
 }
 
-/// A placement on a shelf. Exactly one of `book` and `decoration_id` is set.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecorationSummary {
+    pub id: i64,
+    pub catalog_id: i64,
+    /// The user's name for it, or else the catalog's.
+    pub name: String,
+    pub asset_key: String,
+}
+
+/// A placement on a shelf. Exactly one of `book` and `decoration` is set.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShelfItem {
@@ -36,7 +46,7 @@ pub struct ShelfItem {
     pub start: i64,
     pub span: i64,
     pub book: Option<BookSummary>,
-    pub decoration_id: Option<i64>,
+    pub decoration: Option<DecorationSummary>,
 }
 
 #[derive(Debug, Serialize)]
@@ -55,10 +65,13 @@ pub fn list(conn: &Connection) -> AppResult<Vec<Shelf>> {
                 si.id, si.start_slot, si.span_slots, si.decoration_id,
                 b.id, b.title, b.author, b.page_count, b.book_size, b.orientation,
                 b.cover_style, b.primary_color, b.secondary_color, b.file_status,
-                b.storage_mode, b.file_size_bytes, b.original_file_name, b.created_at, b.last_read_page
+                b.storage_mode, b.file_size_bytes, b.original_file_name, b.created_at, b.last_read_page,
+                d.catalog_id, COALESCE(d.custom_name, c.name), c.asset_key
          FROM shelves s
          LEFT JOIN shelf_items si ON si.shelf_id = s.id
          LEFT JOIN books b ON b.id = si.book_id
+         LEFT JOIN decorations d ON d.id = si.decoration_id
+         LEFT JOIN decoration_catalog c ON c.id = d.catalog_id
          ORDER BY s.sort_order, s.id, si.start_slot",
     )?;
     let mut rows = stmt.query([])?;
@@ -99,12 +112,21 @@ pub fn list(conn: &Connection) -> AppResult<Vec<Shelf>> {
             }),
             None => None,
         };
+        let decoration = match row.get::<_, Option<i64>>(7)? {
+            Some(id) => Some(DecorationSummary {
+                id,
+                catalog_id: row.get(23)?,
+                name: row.get(24)?,
+                asset_key: row.get(25)?,
+            }),
+            None => None,
+        };
         let item = ShelfItem {
             id: item_id,
             start: row.get(5)?,
             span: row.get(6)?,
             book,
-            decoration_id: row.get(7)?,
+            decoration,
         };
         if let Some(shelf) = shelves.last_mut() {
             shelf.items.push(item);
@@ -298,15 +320,15 @@ mod tests {
     fn lists_decoration_items_without_a_book() {
         let conn = open_in_memory().unwrap();
         conn.execute_batch(
-            "INSERT INTO decoration_catalog (name, category, asset_key) VALUES ('Vase', 'DECORATION', 'vase');
-             INSERT INTO decorations (catalog_id) VALUES (1);
+            "INSERT INTO decorations (catalog_id) VALUES (1);
              INSERT INTO shelf_items (shelf_id, decoration_id, start_slot, span_slots) VALUES (1, 1, 3, 2);",
         )
         .unwrap();
 
         let item = &list(&conn).unwrap()[0].items[0];
         assert!(item.book.is_none());
-        assert_eq!(item.decoration_id, Some(1));
+        let decoration = item.decoration.as_ref().unwrap();
+        assert_eq!((decoration.id, decoration.name.as_str(), decoration.asset_key.as_str()), (1, "Classic Vase", "vase"));
     }
 
     #[test]

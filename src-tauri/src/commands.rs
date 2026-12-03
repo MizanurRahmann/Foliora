@@ -8,6 +8,8 @@ use crate::books::{self, AddBookRequest, BookFields, Duplicate};
 use crate::db::{self, Db, Health};
 use crate::error::{AppError, AppResult};
 use crate::files::{self, PdfInfo, Storage};
+use crate::decorations::{self, CatalogEntry};
+use crate::placement::Slot;
 use crate::{items, reader};
 use crate::shelves::{self, Shelf};
 
@@ -199,4 +201,43 @@ pub async fn read_book_file(app: AppHandle, book_id: i64) -> AppResult<tauri::ip
 #[tauri::command]
 pub fn save_reading_progress(db: State<Db>, book_id: i64, page: i64) -> AppResult<()> {
     with_conn(&db, |conn| reader::save_progress(conn, book_id, page))
+}
+
+#[tauri::command]
+pub fn list_catalog(db: State<Db>) -> AppResult<Vec<CatalogEntry>> {
+    with_conn(&db, |conn| decorations::list_catalog(conn))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddDecorationResult {
+    decoration_id: i64,
+    shelves: Vec<Shelf>,
+}
+
+/// Places a new decoration at `shelf_id`/`start_slot`, or at the first free place when they are absent.
+#[tauri::command]
+pub fn add_decoration(
+    db: State<Db>,
+    catalog_id: i64,
+    shelf_id: Option<i64>,
+    start_slot: Option<i64>,
+) -> AppResult<AddDecorationResult> {
+    let at = match (shelf_id, start_slot) {
+        (Some(shelf_id), Some(start)) => Some(Slot { shelf_id, start }),
+        (None, None) => None,
+        _ => return Err(AppError::Validation("Give both a shelf and a slot, or neither".into())),
+    };
+    with_conn(&db, |conn| {
+        let decoration_id = decorations::add(conn, catalog_id, at)?;
+        Ok(AddDecorationResult { decoration_id, shelves: shelves::list(conn)? })
+    })
+}
+
+#[tauri::command]
+pub fn remove_decoration(db: State<Db>, id: i64) -> AppResult<Vec<Shelf>> {
+    with_conn(&db, |conn| {
+        decorations::remove(conn, id)?;
+        shelves::list(conn)
+    })
 }

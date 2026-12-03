@@ -499,7 +499,7 @@ SQLite stores file references only, never PDF content. The rules below keep file
 - [x] Migration runner using `user_version`.
 - [x] `0001_init`: tables, triggers, indexes, default shelves.
 - [x] Tests for overlap, capacity, capacity shrink, and the unique constraint.
-- [ ] Tests for move and exchange (same shelf, different shelves, unequal spans, rollback on failure).
-- [ ] Tests for book edits that change span (accepted and rejected).
-- [ ] Tests for cascade and restrict behaviour on delete.
-- [ ] `0002_decorations` with seed data.
+- [x] Tests for move and exchange (same shelf, different shelves, unequal spans, rollback on failure).
+- [x] Tests for book edits that change span (accepted and rejected).
+- [x] Tests for cascade and restrict behaviour on delete.
+- [x] `0002_decorations` with seed data.

@@ -32,7 +32,7 @@ pub enum AppError {
     NotFound(&'static str),
     #[error("{0}")]
     InvalidPdf(String),
-    #[error("There is no free space on any shelf for this book")]
+    #[error("There is no free shelf space large enough for it")]
     NoSpace,
     #[error("The book would not fit where it stands. Free up the space next to it or move it first")]
     NoSpaceAtPosition,

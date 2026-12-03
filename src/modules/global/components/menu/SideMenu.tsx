@@ -1,7 +1,7 @@
 import "./Menu.scss";
 
 import { BsJournalPlus } from "react-icons/bs";
-import { TbCategory, TbHome } from "react-icons/tb";
+import { TbCategory, TbHome, TbPlant2 } from "react-icons/tb";
 
 export type View = "home" | "shelves";
 
@@ -9,9 +9,10 @@ interface MenuProps {
   view: View;
   onNavigate: (view: View) => void;
   onAddBook: () => void;
+  onAddDecoration: () => void;
 }
 
-function SideMenu({ view, onNavigate, onAddBook }: MenuProps) {
+function SideMenu({ view, onNavigate, onAddBook, onAddDecoration }: MenuProps) {
   const itemClass = (target: View) => `menu-item${view === target ? " menu-item--active" : ""}`;
 
   return (
@@ -47,6 +48,15 @@ function SideMenu({ view, onNavigate, onAddBook }: MenuProps) {
           onClick={onAddBook}
         >
           <BsJournalPlus />
+        </button>
+        <button
+          type="button"
+          className="menu-item"
+          aria-label="Add Decoration"
+          data-tooltip="Add Decoration"
+          onClick={onAddDecoration}
+        >
+          <TbPlant2 />
         </button>
       </div>
     </>
