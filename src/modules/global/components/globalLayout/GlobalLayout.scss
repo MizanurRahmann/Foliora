@@ -6,6 +6,11 @@
     overflow: hidden;
     display: flex;
 
+    // Until the first load says whether to welcome, so neither screen flashes before the other.
+    &--hidden {
+        visibility: hidden;
+    }
+
     &__side-menu {
         width: 3.5rem;
         height: 100vh;

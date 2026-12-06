@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./GlobalLayout.scss";
 
 import AddBookPanel from "../../../shelf/components/addBookPanel/AddBookPanel";
@@ -13,6 +14,7 @@ import ManageShelves from "../../../shelf/components/manageShelves/ManageShelves
 import Shelf, { type DragInfo } from "../../../shelf/components/shelf/Shelf";
 import ElementsPanel from "../../../decorations/components/ElementsPanel";
 import SettingsView from "../../../settings/SettingsView";
+import WelcomePage from "../../../welcome/WelcomePage";
 import Reader from "../../../reader/Reader";
 import { useShelves } from "../../../shelf/hooks/useShelves";
 import type { AddBookRequest, BookSummary, CatalogEntry, ShelfData, ShelfItem } from "../../../shelf/types";
@@ -38,6 +40,10 @@ function placeOf(shelves: readonly ShelfData[], itemId: number): string | null {
   const found = findItem(shelves, itemId);
   return found && `${found.shelf.name}, ${slotLabel(found.item.start, found.item.span)}`;
 }
+
+// The welcome page greets anyone who starts the app with no books, every time, until they add one.
+// "undecided" lasts until the shelves first load.
+type Welcome = "undecided" | "shown" | "done";
 
 interface Reading {
   book: BookSummary;
@@ -79,6 +85,14 @@ function GlobalLayout() {
   const [reading, setReading] = useState<Reading | null>(null);
   const [problem, setProblem] = useState<BookProblem>("MISSING");
   const layouts = useMemo(() => layoutsOf(shelves), [shelves]);
+  const [welcome, setWelcome] = useState<Welcome>("undecided");
+
+  // Decided once, on the first load; later reloads (after a restore, say) never bring it back.
+  // Set during render, not in an effect, so the loaded shelf is never painted before the welcome covers it.
+  if (welcome === "undecided" && status !== "loading") {
+    const hasBooks = shelves.some((shelf) => shelf.items.some((item) => item.book));
+    setWelcome(status === "ready" && !hasBooks ? "shown" : "done");
+  }
 
   const selectedBook = selectedBookId === null ? null : (findBook(shelves, selectedBookId)?.book ?? null);
 
@@ -283,7 +297,10 @@ function GlobalLayout() {
   };
 
   return (
-    <section className="global-layout">
+    <section
+      className={`global-layout${welcome === "undecided" ? " global-layout--hidden" : ""}`}
+      inert={welcome !== "done" || undefined}
+    >
       <nav className="global-layout__side-menu">
         <SideMenu
           view={view}
@@ -356,6 +373,9 @@ function GlobalLayout() {
         onClose={closePanel}
         onConfirm={deleteBook}
       />
+
+      {/* Lives outside the layout, which stays inert beneath it until it has slid away. */}
+      {welcome === "shown" && createPortal(<WelcomePage onDone={() => setWelcome("done")} />, document.body)}
 
       {reading && (
         <Reader
