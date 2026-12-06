@@ -1,3 +1,4 @@
+mod backup;
 mod books;
 mod commands;
 mod db;
@@ -7,6 +8,7 @@ mod files;
 mod items;
 mod placement;
 mod reader;
+mod settings;
 mod shelves;
 mod window;
 #[cfg(test)]
@@ -35,6 +37,7 @@ pub fn run() {
 
             app.manage(Db(Mutex::new(conn)));
             app.manage(Storage(books_dir));
+            app.manage(backup::LibraryPaths::new(dir));
 
             if let Some(main) = app.get_webview_window("main") {
                 window::fit_to_screen(&main)?;
@@ -61,6 +64,12 @@ pub fn run() {
             commands::list_catalog,
             commands::add_decoration,
             commands::remove_decoration,
+            commands::get_settings,
+            commands::set_setting,
+            commands::library_location,
+            commands::open_library_folder,
+            commands::export_backup,
+            commands::import_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

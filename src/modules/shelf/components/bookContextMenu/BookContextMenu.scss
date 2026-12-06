@@ -4,8 +4,8 @@
   min-width: 11rem;
   padding: 0.25rem 0;
   list-style: none;
-  background: #fff;
-  border: 1px solid #ccc;
+  background: var(--card);
+  border: 1px solid var(--border);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 
   &__backdrop {
@@ -25,12 +25,12 @@
 
     &:hover,
     &:focus-visible {
-      background: #EEE8D4;
+      background: var(--surface);
       outline: none;
     }
 
     &--danger {
-      color: #b3261e;
+      color: var(--danger);
     }
   }
 }

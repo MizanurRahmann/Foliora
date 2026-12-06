@@ -1,9 +1,9 @@
 import "./Menu.scss";
 
 import { BsJournalPlus } from "react-icons/bs";
-import { TbCategory, TbHome, TbPlant2 } from "react-icons/tb";
+import { TbCategory, TbHome, TbPlant2, TbSettings } from "react-icons/tb";
 
-export type View = "home" | "shelves";
+export type View = "home" | "shelves" | "settings";
 
 interface MenuProps {
   view: View;
@@ -57,6 +57,16 @@ function SideMenu({ view, onNavigate, onAddBook, onAddDecoration }: MenuProps) {
           onClick={onAddDecoration}
         >
           <TbPlant2 />
+        </button>
+        <button
+          type="button"
+          className={itemClass("settings")}
+          aria-label="Settings"
+          aria-current={view === "settings" ? "page" : undefined}
+          data-tooltip="Settings"
+          onClick={() => onNavigate("settings")}
+        >
+          <TbSettings />
         </button>
       </div>
     </>

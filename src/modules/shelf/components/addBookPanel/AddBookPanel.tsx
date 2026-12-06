@@ -6,6 +6,7 @@ import { inspectPdf } from "../../../../api/books";
 import { toAppError, type AppError } from "../../../../api/error";
 import SidePanel from "../../../global/components/sidePanel/SidePanel";
 import type { AddBookRequest, PdfInspection, StorageMode } from "../../types";
+import { useSettings } from "../../../settings/SettingsContext";
 import { formToFields, isFormValid, newBookForm, type BookForm } from "../../utils/bookForm";
 import { formatBytes } from "../../utils/format";
 import "./AddBookPanel.scss";
@@ -39,6 +40,7 @@ const STORAGE_OPTIONS: { mode: StorageMode; title: string; description: string }
 ];
 
 function AddBookPanel({ isOpen, onClose, onAddBook }: AddBookPanelProps) {
+  const { settings } = useSettings();
   const [step, setStep] = useState<Step>("upload");
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [form, setForm] = useState<BookForm | null>(null);
@@ -70,7 +72,9 @@ function AddBookPanel({ isOpen, onClose, onAddBook }: AddBookPanelProps) {
       setIsReading(true);
       const info = await inspectPdf(path);
       setChosen({ path, info });
-      setForm(newBookForm(info));
+      setForm(newBookForm(info, { bookSize: settings.defaultBookSize, orientation: settings.defaultOrientation }));
+      // The user's default storage is chosen to start with; they can still pick the other.
+      setStorageMode(settings.defaultStorageMode);
     } catch (err) {
       setError(toAppError(err).message);
     } finally {

@@ -4,7 +4,7 @@
     margin: auto;
     margin-top: 1rem;
     border-radius: 50%;
-    background: #8966BD;
+    background: var(--accent);
 }
 
 .menu-items {
@@ -27,12 +27,12 @@
         transition: 0.5s;
 
         &:hover {
-            background-color: #e0dfdf;
+            background-color: var(--menu-hover);
         }
 
         &--active {
-            background-color: #e0dfdf;
-            box-shadow: inset 3px 0 0 #8966BD;
+            background-color: var(--menu-hover);
+            box-shadow: inset 3px 0 0 var(--accent);
         }
 
         &:disabled {
@@ -52,8 +52,8 @@
             transform: translateY(-50%);
             padding: 0.35rem 0.6rem;
             border-radius: 0.4rem;
-            background: #222;
-            color: #fff;
+            background: var(--tooltip-bg);
+            color: var(--tooltip-text);
             font-size: 0.8rem;
             white-space: nowrap;
             pointer-events: none;

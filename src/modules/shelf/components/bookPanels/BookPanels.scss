@@ -14,7 +14,7 @@
     font-size: 0.9rem;
 
     dt {
-      color: #777;
+      color: var(--text-muted);
     }
 
     dd {
@@ -27,9 +27,9 @@
     flex-direction: column;
     gap: 0.75rem;
     padding: 0.8rem 1rem;
-    border-left: 3px solid #b3261e;
-    background: #fdecea;
-    color: #7a1612;
+    border-left: 3px solid var(--danger);
+    background: var(--danger-bg);
+    color: var(--danger-text);
     font-size: 0.9rem;
   }
 
@@ -38,7 +38,7 @@
     align-items: flex-start;
     gap: 0.6rem;
     padding: 1rem;
-    background: #EEE8D4;
+    background: var(--surface);
     cursor: pointer;
 
     input {
@@ -48,18 +48,18 @@
     small {
       display: block;
       margin-top: 0.2rem;
-      color: #555;
+      color: var(--text-soft);
     }
   }
 
   &__note {
     font-size: 0.9rem;
-    color: #555;
+    color: var(--text-soft);
   }
 }
 
 .add-book__button--danger {
-  background: #b3261e;
+  background: var(--danger);
   color: #fff;
   border: none;
 }

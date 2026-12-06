@@ -9,7 +9,7 @@
     align-items: end;
     overflow-x: auto;
     // background: #f7f1e8;
-    border-bottom: 1rem solid #5c3d2e;
+    border-bottom: 1rem solid var(--shelf-board);
 
     // Items share row 1 with the empty slots and sit on top of them.
     &__item {

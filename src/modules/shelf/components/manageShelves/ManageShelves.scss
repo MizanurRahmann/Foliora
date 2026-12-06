@@ -13,13 +13,13 @@
     flex-direction: column;
     gap: 0.25rem;
     font-size: 0.85rem;
-    color: #5c3d2e;
+    color: var(--heading);
   }
 
   input {
     padding: 0.5rem 0.6rem;
-    border: 1px solid #ccc;
-    background: #fff;
+    border: 1px solid var(--border);
+    background: var(--card);
   }
 
   input[type="number"] {
@@ -42,7 +42,7 @@
   &__new {
     margin-bottom: 2rem;
     padding: 1rem;
-    background: #EEE8D4;
+    background: var(--surface);
 
     label:first-child {
       flex: 1;
@@ -64,8 +64,8 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 1rem;
-    border: 1px solid #EEE8D4;
-    background: #fff;
+    border: 1px solid var(--surface);
+    background: var(--card);
 
     .manage-shelves__fields label:first-child {
       width: 14rem;
@@ -81,8 +81,8 @@
       display: flex;
       align-items: center;
       padding: 0.5rem;
-      border: 1px solid #ccc;
-      background: #fff;
+      border: 1px solid var(--border);
+      background: var(--card);
       cursor: pointer;
     }
   }
@@ -90,19 +90,19 @@
   &__count {
     margin-right: 0.5rem;
     font-size: 0.85rem;
-    color: #777;
+    color: var(--text-muted);
   }
 
   &__empty {
-    color: #777;
+    color: var(--text-muted);
   }
 
   &__error {
     flex-basis: 100%;
     padding: 0.6rem 0.8rem;
-    border-left: 3px solid #b3261e;
-    background: #fdecea;
-    color: #7a1612;
+    border-left: 3px solid var(--danger);
+    background: var(--danger-bg);
+    color: var(--danger-text);
     font-size: 0.9rem;
 
     ul {

@@ -13,13 +13,17 @@ export interface BookForm {
 
 export const DEFAULT_COLORS = { primaryColor: "#1d3557", secondaryColor: "#f1faee" };
 
-// The title falls back to the file name when the PDF has none.
-export function newBookForm(info: { title: string | null; fileName: string }): BookForm {
+// The title falls back to the file name when the PDF has none. Size and orientation start from the
+// user's defaults (Settings).
+export function newBookForm(
+  info: { title: string | null; fileName: string },
+  defaults: { bookSize: BookSize; orientation: Orientation } = { bookSize: "B5", orientation: "VERTICAL" },
+): BookForm {
   return {
     title: info.title ?? info.fileName.replace(/\.pdf$/i, ""),
     author: "",
-    bookSize: "B5",
-    orientation: "VERTICAL",
+    bookSize: defaults.bookSize,
+    orientation: defaults.orientation,
     coverStyle: "BOTTOM_BAND",
     ...DEFAULT_COLORS,
   };

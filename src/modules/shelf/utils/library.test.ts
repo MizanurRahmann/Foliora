@@ -48,6 +48,13 @@ describe("book form", () => {
     expect(newBookForm({ title: "Real", fileName: "x.pdf" }).title).toBe("Real");
   });
 
+  it("starts from the user's default size and orientation", () => {
+    const form = newBookForm({ title: "T", fileName: "t.pdf" }, { bookSize: "A5", orientation: "HORIZONTAL" });
+    expect([form.bookSize, form.orientation]).toEqual(["A5", "HORIZONTAL"]);
+    const plain = newBookForm({ title: "T", fileName: "t.pdf" });
+    expect([plain.bookSize, plain.orientation]).toEqual(["B5", "VERTICAL"]);
+  });
+
   it("starts with the spec defaults", () => {
     const form = newBookForm({ title: "T", fileName: "t.pdf" });
     expect([form.bookSize, form.orientation, form.coverStyle]).toEqual(["B5", "VERTICAL", "BOTTOM_BAND"]);

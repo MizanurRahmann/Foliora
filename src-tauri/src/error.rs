@@ -48,6 +48,8 @@ pub enum AppError {
     Database(String),
     #[error("File error: {0}")]
     Io(String),
+    #[error("{0}")]
+    InvalidBackup(String),
     #[error("The library was created by a newer version of Foliora (schema {found}, supported {supported})")]
     DbTooNew { found: u32, supported: u32 },
 }
@@ -80,6 +82,7 @@ impl AppError {
             AppError::Constraint(_) => "CONSTRAINT",
             AppError::Database(_) => "DATABASE",
             AppError::Io(_) => "IO",
+            AppError::InvalidBackup(_) => "INVALID_BACKUP",
             AppError::DbTooNew { .. } => "DB_TOO_NEW",
         }
     }

@@ -9,7 +9,7 @@
     &__side-menu {
         width: 3.5rem;
         height: 100vh;
-        background: #EEE8D4;
+        background: var(--surface);
     }
 
     &__inner {
@@ -20,7 +20,7 @@
     &__bookshelf {
         height: 100vh;
         overflow-y: auto;
-        background: #FDF8EC;
+        background: var(--bg);
     }
 
     &__message {
@@ -29,7 +29,7 @@
         align-items: center;
         gap: 1rem;
         padding: 4rem 1rem;
-        color: #5c3d2e;
+        color: var(--heading);
     }
 
     &__toast {
@@ -40,13 +40,13 @@
         transform: translateX(-50%);
         max-width: 90vw;
         padding: 0.75rem 1.25rem;
-        background: #393A34;
-        color: #fff;
+        background: var(--button);
+        color: var(--button-text);
         font-size: 0.9rem;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 
         &--error {
-            background: #b3261e;
+            background: var(--danger);
         }
     }
 }

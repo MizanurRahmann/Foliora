@@ -1,9 +1,73 @@
 :root {
     --font-family: "Figtree", sans-serif;
-    --primary-color: #FDF8EC;
-    --secondary-color: #EEE8D4;
-    --violet-color: #8966BD;
-    --button-color-primary: #393A34;
+
+    // Theme colours for the app's own interface. Book covers, pages and the reader keep their own.
+    // The light values are the original palette; the dark theme is chosen in Settings.
+    --bg: #FDF8EC;
+    --surface: #EEE8D4;
+    --surface-hover: #e6dec5;
+    --surface-selected: #f6f1e2;
+    --card: #fff;
+    --text: #1c1a17;
+    --text-soft: #555;
+    --text-muted: #777;
+    --heading: #5c3d2e;
+    --border: #ccc;
+    --border-soft: #eee;
+    --border-strong: #bbb;
+    --accent: #8966BD;
+    --button: #393A34;
+    --button-text: #fff;
+    --shelf-board: #5c3d2e;
+    --menu-hover: #e0dfdf;
+    --tooltip-bg: #222;
+    --tooltip-text: #fff;
+    --danger: #b3261e;
+    --danger-bg: #fdecea;
+    --danger-text: #7a1612;
+    --error-text: #c1121f;
+    --warning-border: #b26a00;
+    --warning-bg: #fff4e0;
+    --warning-text: #5c3d00;
+    --overlay: rgba(0, 0, 0, 0.4);
+    color-scheme: light;
+
+    // Older names, still used in a few places.
+    --primary-color: var(--bg);
+    --secondary-color: var(--surface);
+    --violet-color: var(--accent);
+    --button-color-primary: var(--button);
+}
+
+:root[data-theme="dark"] {
+    --bg: #1f1b17;
+    --surface: #2c2621;
+    --surface-hover: #383028;
+    --surface-selected: #3a3229;
+    --card: #2a2420;
+    --text: #ece5d8;
+    --text-soft: #bdb3a3;
+    --text-muted: #a39a8c;
+    --heading: #e0c9a6;
+    --border: #4a4038;
+    --border-soft: #3a322b;
+    --border-strong: #5a4f45;
+    --accent: #a487d4;
+    --button: #e8e1d2;
+    --button-text: #1f1b17;
+    --shelf-board: #6b4a38;
+    --menu-hover: #3a332c;
+    --tooltip-bg: #e8e1d2;
+    --tooltip-text: #1f1b17;
+    --danger: #e5534b;
+    --danger-bg: #3a1f1d;
+    --danger-text: #f2b8b5;
+    --error-text: #ff7b72;
+    --warning-border: #d29922;
+    --warning-bg: #3a2e14;
+    --warning-text: #f0d48a;
+    --overlay: rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
 }
 
 * {
@@ -13,6 +77,8 @@
 }
 
 body {
+    background: var(--bg);
+    color: var(--text);
     font-family: var(--font-family);
     font-optical-sizing: auto;
     font-weight: 400;
@@ -27,7 +93,7 @@ textarea {
 
 button.btn_primary {
     background-color: var(--button-color-primary);
-    color: #FFFFFF;
+    color: var(--button-text);
     border: none;
     padding: 0.5rem 1rem;
     cursor: pointer;

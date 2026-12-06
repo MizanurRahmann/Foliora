@@ -12,6 +12,7 @@ import RemoveBookPanel from "../../../shelf/components/bookPanels/RemoveBookPane
 import ManageShelves from "../../../shelf/components/manageShelves/ManageShelves";
 import Shelf, { type DragInfo } from "../../../shelf/components/shelf/Shelf";
 import ElementsPanel from "../../../decorations/components/ElementsPanel";
+import SettingsView from "../../../settings/SettingsView";
 import Reader from "../../../reader/Reader";
 import { useShelves } from "../../../shelf/hooks/useShelves";
 import type { AddBookRequest, BookSummary, CatalogEntry, ShelfData, ShelfItem } from "../../../shelf/types";
@@ -242,6 +243,8 @@ function GlobalLayout() {
         />
       );
     }
+
+    if (view === "settings") return <SettingsView onLibraryReplaced={() => void reload()} />;
 
     if (shelves.length === 0) {
       return (

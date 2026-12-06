@@ -1,6 +1,6 @@
 .add-book {
   &__row-wrapper {
-    border: 1px solid #EEE8D4;
+    border: 1px solid var(--surface);
     padding: 1rem;
 
     .styles {
@@ -11,12 +11,12 @@
         height: 8rem;
         width: 3rem;
         display: flex;
-        border: 1px solid #ccc;
+        border: 1px solid var(--border);
         background: var(--primary);
         cursor: pointer;
 
         &--selected {
-          outline: 2px solid #393A34;
+          outline: 2px solid var(--button);
           outline-offset: 4px;
         }
       }
@@ -72,8 +72,8 @@
     width: 100%;
     font: inherit;
     color: inherit;
-    border: 2px dashed #bbb;
-    background: #EEE8D4;
+    border: 2px dashed var(--border-strong);
+    background: var(--surface);
     text-align: center;
     cursor: pointer;
 
@@ -83,7 +83,7 @@
     }
 
     &:hover {
-      border-color: #5c3d2e;
+      border-color: var(--heading);
     }
   }
 
@@ -93,7 +93,7 @@
     gap: 1rem;
     margin-top: 1rem;
     padding: 1rem;
-    background: #EEE8D4;
+    background: var(--surface);
   }
 
   &__file-icon {
@@ -117,7 +117,7 @@
 
   &__file-size {
     font-size: 0.85rem;
-    color: #777;
+    color: var(--text-muted);
   }
 
   &__input {
@@ -130,7 +130,7 @@
 
   &__dropzone-hint {
     font-size: 0.85rem;
-    color: #777;
+    color: var(--text-muted);
     word-break: break-all;
   }
 
@@ -138,9 +138,9 @@
     width: 100%;
     text-align: center;
     padding: 1rem 1.25rem;
-    border: 1px solid #ccc;
+    border: 1px solid var(--border);
     border-radius: 6px;
-    background: #fff;
+    background: var(--card);
     cursor: pointer;
 
     &:disabled {
@@ -160,8 +160,8 @@
     }
 
     &--primary {
-      background: #393A34;
-      color: #FFFFFF;
+      background: var(--button);
+      color: var(--button-text);
       border: none;
     }
   }
@@ -189,7 +189,7 @@
 
     input,
     select {
-      background: #EEE8D4;
+      background: var(--surface);
       padding: 1rem;
       border: none;
       outline: none;
@@ -206,7 +206,7 @@
     }
 
     .color-field {
-      background: #EEE8D4;
+      background: var(--surface);
       height: 3rem;
       width: 100%;
       display: flex;
@@ -230,7 +230,7 @@
 
   &__option {
     padding: 1.25rem;
-    background: #EEE8D4;
+    background: var(--surface);
     border: 2px solid transparent;
     cursor: pointer;
 
@@ -241,37 +241,37 @@
 
     p {
       font-size: 0.9rem;
-      color: #555;
+      color: var(--text-soft);
     }
 
     &:hover {
-      border-color: #bbb;
+      border-color: var(--border-strong);
     }
 
     &--selected,
     &--selected:hover {
-      border-color: #393A34;
+      border-color: var(--button);
     }
   }
 
   &__error {
     font-size: 0.85rem;
-    color: #c1121f;
+    color: var(--error-text);
   }
 
   &__hint {
     margin-top: -0.5rem;
     font-size: 0.85rem;
-    color: #777;
+    color: var(--text-muted);
   }
 
   &__warning {
     margin-top: 1rem;
     padding: 0.8rem 1rem;
-    border-left: 3px solid #b26a00;
-    background: #fff4e0;
+    border-left: 3px solid var(--warning-border);
+    background: var(--warning-bg);
     font-size: 0.9rem;
-    color: #5c3d00;
+    color: var(--warning-text);
   }
 }
 

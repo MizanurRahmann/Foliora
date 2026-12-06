@@ -8,7 +8,9 @@ use crate::books::{self, AddBookRequest, BookFields, Duplicate};
 use crate::db::{self, Db, Health};
 use crate::error::{AppError, AppResult};
 use crate::files::{self, PdfInfo, Storage};
+use crate::backup::{self, BackupSummary, LibraryPaths, RestoreSummary};
 use crate::decorations::{self, CatalogEntry};
+use crate::settings::{self, Settings};
 use crate::placement::Slot;
 use crate::{items, reader};
 use crate::shelves::{self, Shelf};
@@ -240,4 +242,77 @@ pub fn remove_decoration(db: State<Db>, id: i64) -> AppResult<Vec<Shelf>> {
         decorations::remove(conn, id)?;
         shelves::list(conn)
     })
+}
+
+#[tauri::command]
+pub fn get_settings(db: State<Db>) -> AppResult<Settings> {
+    with_conn(&db, |conn| settings::get(conn))
+}
+
+#[tauri::command]
+pub fn set_setting(db: State<Db>, key: String, value: String) -> AppResult<Settings> {
+    with_conn(&db, |conn| settings::set(conn, &key, &value))
+}
+
+/// The folder copied PDFs are kept in. Shown read-only.
+#[tauri::command]
+pub fn library_location(paths: State<LibraryPaths>) -> String {
+    paths.books.to_string_lossy().into_owned()
+}
+
+/// Opens the folder of copied PDFs in the system's file manager. The path comes from the app, never
+/// from the page.
+#[tauri::command]
+pub fn open_library_folder(paths: State<LibraryPaths>) -> AppResult<()> {
+    std::fs::create_dir_all(&paths.books)?;
+    let opener = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener).arg(&paths.books).spawn()?;
+    Ok(())
+}
+
+/// Writes a backup archive to `path`, which the user chose in a save dialog. The database is only
+/// held while it is copied; the PDFs are zipped afterwards.
+#[tauri::command]
+pub async fn export_backup(app: AppHandle, path: String) -> AppResult<BackupSummary> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = app.state::<Db>();
+        let paths = app.state::<LibraryPaths>();
+        let mut dest = std::path::PathBuf::from(&path);
+        if dest.extension().is_none_or(|ext| !ext.eq_ignore_ascii_case("zip")) {
+            dest.set_extension("zip");
+        }
+        let snapshot = with_conn(&db, |conn| backup::snapshot(conn, &paths))?;
+        backup::write_archive(&snapshot, &paths, &dest)
+    })
+    .await
+    .map_err(|err| AppError::Io(err.to_string()))?
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportResult {
+    #[serde(flatten)]
+    summary: RestoreSummary,
+    shelves: Vec<Shelf>,
+}
+
+/// Replaces the library with the backup at `path`. The replaced library is kept on disk.
+#[tauri::command]
+pub async fn import_backup(app: AppHandle, path: String) -> AppResult<ImportResult> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = app.state::<Db>();
+        let paths = app.state::<LibraryPaths>();
+        with_conn(&db, |conn| {
+            let summary = backup::restore(conn, &paths, std::path::Path::new(&path))?;
+            Ok(ImportResult { summary, shelves: shelves::list(conn)? })
+        })
+    })
+    .await
+    .map_err(|err| AppError::Io(err.to_string()))?
 }
