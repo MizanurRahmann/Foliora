@@ -35,6 +35,7 @@ impl StorageMode {
 pub enum CoverStyle {
     BottomBand,
     CenterLabel,
+    TopBand,
     DoubleStripe,
 }
 
@@ -43,6 +44,7 @@ impl CoverStyle {
         match self {
             CoverStyle::BottomBand => "BOTTOM_BAND",
             CoverStyle::CenterLabel => "CENTER_LABEL",
+            CoverStyle::TopBand => "TOP_BAND",
             CoverStyle::DoubleStripe => "DOUBLE_STRIPE",
         }
     }

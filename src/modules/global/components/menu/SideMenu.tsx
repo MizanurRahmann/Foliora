@@ -3,6 +3,8 @@ import "./Menu.scss";
 import { BsJournalPlus } from "react-icons/bs";
 import { TbCategory, TbHome, TbPlant2, TbSettings } from "react-icons/tb";
 
+import brandLogo from "../../../../assets/images/brand-logo.png";
+
 export type View = "home" | "shelves" | "settings";
 
 interface MenuProps {
@@ -17,7 +19,7 @@ function SideMenu({ view, onNavigate, onAddBook, onAddDecoration }: MenuProps) {
 
   return (
     <>
-      <div className="brand"></div>
+      <img className="brand" src={brandLogo} alt="Foliora" draggable={false} />
 
       <div className="menu-items">
         <button

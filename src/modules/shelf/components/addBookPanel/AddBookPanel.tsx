@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { PiBookOpenDuotone, PiFilePdfDuotone } from "react-icons/pi";
+import { useEffect, useRef, useState } from "react";
+import { PiFilePdf, PiFileArrowUp, PiTrash } from "react-icons/pi";
 
 import { pickPdf } from "../../../../api/dialog";
+import { onFileDrag } from "../../../../api/fileDrop";
 import { inspectPdf } from "../../../../api/books";
 import { toAppError, type AppError } from "../../../../api/error";
 import SidePanel from "../../../global/components/sidePanel/SidePanel";
-import type { AddBookRequest, PdfInspection, StorageMode } from "../../types";
+import type { AddBookRequest, PdfInspection } from "../../types";
 import { useSettings } from "../../../settings/SettingsContext";
 import { formToFields, isFormValid, newBookForm, type BookForm } from "../../utils/bookForm";
 import { formatBytes } from "../../utils/format";
@@ -18,42 +19,38 @@ interface AddBookPanelProps {
   onAddBook: (request: AddBookRequest) => Promise<AppError | null>;
 }
 
-type Step = "upload" | "details" | "storage";
-
 interface Chosen {
   path: string;
   info: PdfInspection;
 }
 
-const STORAGE_OPTIONS: { mode: StorageMode; title: string; description: string }[] = [
-  {
-    mode: "COPY",
-    title: "Copy the book to your shelf.",
-    description: "By copying, the book will be copied and managed from a separate folder.",
-  },
-  {
-    mode: "LINK",
-    title: "Link the book to your shelf.",
-    description:
-      "By linking, no copy of the book is kept in the shelf space. It just shows the book from your original location.",
-  },
-];
-
 function AddBookPanel({ isOpen, onClose, onAddBook }: AddBookPanelProps) {
   const { settings } = useSettings();
-  const [step, setStep] = useState<Step>("upload");
   const [chosen, setChosen] = useState<Chosen | null>(null);
-  const [form, setForm] = useState<BookForm | null>(null);
-  const [storageMode, setStorageMode] = useState<StorageMode | null>(null);
+  // Null until the user changes something, so the form follows the defaults from Settings.
+  const [edited, setEdited] = useState<BookForm | null>(null);
+  const [copyChoice, setCopyChoice] = useState<boolean | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [isReading, setIsReading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only the latest file read may fill in the form; closing or removing the file abandons it.
+  const latestRead = useRef(0);
+
+  const blank = () =>
+    newBookForm(
+      { title: null, fileName: "" },
+      { bookSize: settings.defaultBookSize, orientation: settings.defaultOrientation },
+    );
+  const form = edited ?? blank();
+  const copy = copyChoice ?? settings.defaultStorageMode === "COPY";
 
   const reset = () => {
-    setStep("upload");
+    latestRead.current += 1;
     setChosen(null);
-    setForm(null);
-    setStorageMode(null);
+    setEdited(null);
+    setCopyChoice(null);
+    setIsDragOver(false);
     setError(null);
     setIsReading(false);
     setIsSaving(false);
@@ -64,31 +61,67 @@ function AddBookPanel({ isOpen, onClose, onAddBook }: AddBookPanelProps) {
     onClose();
   };
 
-  const handleChoose = async () => {
+  const readFile = async (path: string) => {
+    const read = ++latestRead.current;
     setError(null);
+    setIsReading(true);
     try {
-      const path = await pickPdf();
-      if (!path) return;
-      setIsReading(true);
       const info = await inspectPdf(path);
+      if (read !== latestRead.current) return;
+      const fresh = newBookForm(info);
+      setEdited((current) => {
+        const base = current ?? blank();
+        // A name typed before choosing the first file is kept; another file brings its own.
+        const keepTyped = !chosen && base.title.trim() !== "";
+        return { ...base, title: keepTyped ? base.title : fresh.title, author: keepTyped ? base.author : fresh.author };
+      });
       setChosen({ path, info });
-      setForm(newBookForm(info, { bookSize: settings.defaultBookSize, orientation: settings.defaultOrientation }));
-      // The user's default storage is chosen to start with; they can still pick the other.
-      setStorageMode(settings.defaultStorageMode);
     } catch (err) {
-      setError(toAppError(err).message);
+      if (read === latestRead.current) setError(toAppError(err).message);
     } finally {
-      setIsReading(false);
+      if (read === latestRead.current) setIsReading(false);
     }
   };
 
+  const handleChoose = async () => {
+    try {
+      const path = await pickPdf();
+      if (path) await readFile(path);
+    } catch (err) {
+      setError(toAppError(err).message);
+    }
+  };
+
+  const handleRemoveFile = () => {
+    latestRead.current += 1;
+    setChosen(null);
+    setEdited({ ...form, title: "", author: "" });
+    setError(null);
+  };
+
+  const readFileRef = useRef(readFile);
+  readFileRef.current = readFile;
+
+  // A PDF can be dropped anywhere on the window while the panel is open.
+  useEffect(() => {
+    if (!isOpen) return;
+    return onFileDrag({
+      onOver: setIsDragOver,
+      onDrop: (paths) => {
+        const pdf = paths.find((path) => /\.pdf$/i.test(path));
+        if (pdf) void readFileRef.current(pdf);
+        else if (paths.length) setError("Only PDF files can be added.");
+      },
+    });
+  }, [isOpen]);
+
   const handleSubmit = async () => {
-    if (!form || !chosen || !storageMode) return;
+    if (!chosen) return;
     setIsSaving(true);
     setError(null);
     const failure = await onAddBook({
       sourcePath: chosen.path,
-      storageMode,
+      storageMode: copy ? "COPY" : "LINK",
       ...formToFields(form),
     });
     setIsSaving(false);
@@ -96,124 +129,91 @@ function AddBookPanel({ isOpen, onClose, onAddBook }: AddBookPanelProps) {
     else handleClose();
   };
 
-  const goTo = (next: Step) => {
-    setError(null);
-    setStep(next);
-  };
-
-  const footer =
-    step === "upload" ? (
-      <button
-        type="button"
-        className="add-book__button add-book__button--primary"
-        disabled={!form}
-        onClick={() => goTo("details")}
+  return (
+    <SidePanel
+      isOpen={isOpen}
+      title="Add New Book"
+      description="Upload your books, to keep your books organized in one place."
+      onClose={handleClose}
+    >
+      <form
+        className="add-book__form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit();
+        }}
       >
-        Go to Next
-      </button>
-    ) : step === "details" ? (
-      <>
-        <button type="button" className="add-book__button add-book__button--w30" onClick={() => goTo("upload")}>
-          Back
-        </button>
+        <section className="add-book__section">
+          <h3 className="add-book__heading">Upload Book</h3>
+          <div className="add-book__box">
+            <button
+              type="button"
+              className={`add-book__dropzone${isDragOver ? " add-book__dropzone--over" : ""}`}
+              onClick={() => void handleChoose()}
+              disabled={isReading}
+            >
+              <PiFileArrowUp aria-hidden="true" />
+              <span className="add-book__dropzone-title">Click to upload a book or drag and drop</span>
+              <span className="add-book__dropzone-hint">
+                {isReading ? "Reading the PDF..." : "Supported format is .PDF"}
+              </span>
+            </button>
+
+            {chosen && (
+              <div className="add-book__file">
+                <PiFilePdf className="add-book__file-icon" aria-hidden="true" />
+                <div className="add-book__file-meta">
+                  <span className="add-book__file-name">{chosen.info.fileName}</span>
+                  <span className="add-book__file-size">{formatBytes(chosen.info.sizeBytes)} · Uploaded</span>
+                </div>
+                <button
+                  type="button"
+                  className="add-book__file-remove"
+                  aria-label="Remove file"
+                  onClick={handleRemoveFile}
+                >
+                  <PiTrash />
+                </button>
+              </div>
+            )}
+
+            {chosen?.info.duplicateOf && (
+              <p className="add-book__warning" role="status">
+                A book with the same content, &ldquo;{chosen.info.duplicateOf.title}&rdquo;, is already on your
+                shelves. You can still add it again, or close this panel to cancel.
+              </p>
+            )}
+          </div>
+        </section>
+
+        <BookFormFields
+          form={form}
+          pageCount={chosen?.info.pageCount ?? null}
+          onChange={(patch) => {
+            setError(null);
+            setEdited({ ...form, ...patch });
+          }}
+        />
+
+        <label className="add-book__check">
+          <input type="checkbox" checked={copy} onChange={(e) => setCopyChoice(e.target.checked)} />
+          Copy the book to the shelf&rsquo;s folder so it stays even if the original is deleted.
+        </label>
+
+        {error && (
+          <p className="add-book__error" role="alert">
+            {error}
+          </p>
+        )}
+
         <button
-          type="button"
-          className="add-book__button add-book__button--primary add-book__button--w70"
-          disabled={!form || !isFormValid(form)}
-          onClick={() => goTo("storage")}
-        >
-          Next
-        </button>
-      </>
-    ) : (
-      <>
-        <button type="button" className="add-book__button add-book__button--w30" onClick={() => goTo("details")}>
-          Back
-        </button>
-        <button
-          type="button"
-          className="add-book__button add-book__button--primary add-book__button--w70"
-          disabled={!storageMode || isSaving}
-          onClick={() => void handleSubmit()}
+          type="submit"
+          className="add-book__button add-book__button--primary add-book__button--submit"
+          disabled={!chosen || !isFormValid(form) || isReading || isSaving}
         >
           {isSaving ? "Adding..." : "Add Book"}
         </button>
-      </>
-    );
-
-  return (
-    <SidePanel isOpen={isOpen} title="Add New Book" onClose={handleClose} footer={footer}>
-      {step === "upload" && (
-        <>
-          <button type="button" className="add-book__dropzone" onClick={() => void handleChoose()} disabled={isReading}>
-            <PiBookOpenDuotone />
-            <span className="add-book__dropzone-title">Add Book to Shelf</span>
-            <span className="add-book__dropzone-hint">
-              {isReading ? "Reading the PDF..." : "Select a PDF from your device to add to the shelf"}
-            </span>
-          </button>
-
-          {chosen && (
-            <div className="add-book__file">
-              <PiFilePdfDuotone className="add-book__file-icon" />
-              <div className="add-book__file-meta">
-                <span className="add-book__file-name">{chosen.info.fileName}</span>
-                <span className="add-book__file-size">
-                  {formatBytes(chosen.info.sizeBytes)} · {chosen.info.pageCount} pages
-                </span>
-              </div>
-            </div>
-          )}
-
-          {chosen?.info.duplicateOf && (
-            <p className="add-book__warning" role="status">
-              A book with the same content, &ldquo;{chosen.info.duplicateOf.title}&rdquo;, is already on your
-              shelves. You can still add it again, or close this panel to cancel.
-            </p>
-          )}
-        </>
-      )}
-
-      {step === "details" && form && chosen && (
-        <BookFormFields
-          form={form}
-          pageCount={chosen.info.pageCount}
-          onChange={(patch) => setForm({ ...form, ...patch })}
-        />
-      )}
-
-      {step === "storage" && (
-        <div className="add-book__options" role="radiogroup">
-          {STORAGE_OPTIONS.map((option) => {
-            const selected = storageMode === option.mode;
-            return (
-              <div
-                key={option.mode}
-                role="radio"
-                tabIndex={0}
-                aria-checked={selected}
-                className={`add-book__option${selected ? " add-book__option--selected" : ""}`}
-                onClick={() => setStorageMode(option.mode)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setStorageMode(option.mode);
-                  }
-                }}
-              >
-                <h1>{option.title}</h1>
-                <p>{option.description}</p>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {error && (
-        <p className="add-book__error" role="alert">
-          {error}
-        </p>
-      )}
+      </form>
     </SidePanel>
   );
 }

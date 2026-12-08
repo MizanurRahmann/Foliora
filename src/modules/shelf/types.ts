@@ -1,6 +1,6 @@
 import type { BookSize, Orientation } from "./placement";
 
-export type CoverStyle = "BOTTOM_BAND" | "CENTER_LABEL" | "DOUBLE_STRIPE";
+export type CoverStyle = "BOTTOM_BAND" | "CENTER_LABEL" | "TOP_BAND" | "DOUBLE_STRIPE";
 export type StorageMode = "COPY" | "LINK";
 
 // Mirrors src-tauri/src/shelves.rs.

@@ -1,64 +1,27 @@
 .add-book {
-  &__row-wrapper {
-    border: 1px solid var(--surface);
-    padding: 1rem;
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
 
-    .styles {
-      display: flex;
-      gap: 1.5rem;
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
 
-      .style {
-        height: 8rem;
-        width: 3rem;
-        display: flex;
-        border: 1px solid var(--border);
-        background: var(--primary);
-        cursor: pointer;
+  &__heading {
+    font-size: 1rem;
+    font-weight: 400;
+  }
 
-        &--selected {
-          outline: 2px solid var(--button);
-          outline-offset: 4px;
-        }
-      }
-
-      #style-1 {
-        justify-content: center;
-        align-items: end;
-
-        .block {
-          width: 100%;
-          height: 1rem;
-
-        }
-      }
-
-      #style-2 {
-        justify-content: center;
-        align-items: center;
-
-        .block {
-          width: 60%;
-          height: 70%;
-
-        }
-      }
-
-      .block {
-        background: var(--secondary);
-      }
-
-      #style-3 {
-        justify-content: space-between;
-        flex-direction: column;
-
-        .block {
-          width: 100%;
-          height: 0.5rem;
-
-        }
-      }
-
-    }
+  &__box {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
   }
 
   &__dropzone {
@@ -66,72 +29,247 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    padding: 2.5rem 1rem;
-    min-height: 10rem;
+    gap: 0.35rem;
+    min-height: 14rem;
     width: 100%;
-    font: inherit;
+    padding: 1.5rem 1rem;
     color: inherit;
-    border: 2px dashed var(--border-strong);
+    border: 1px dashed var(--border-strong);
     background: var(--surface);
     text-align: center;
     cursor: pointer;
 
     svg {
-      width: 5rem !important;
-      height: auto !important;
+      width: 3rem;
+      height: 3rem;
+      margin-bottom: 0.9rem;
     }
 
-    &:hover {
+    &:hover,
+    &--over {
       border-color: var(--heading);
     }
+
+    &--over {
+      background: var(--surface-hover);
+    }
+  }
+
+  &__dropzone-hint {
+    font-size: 0.85rem;
+    color: var(--text-muted);
   }
 
   &__file {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    margin-top: 1rem;
-    padding: 1rem;
-    background: var(--surface);
+    gap: 0.8rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--border);
   }
 
   &__file-icon {
     flex: none;
     width: 2.5rem;
     height: 2.5rem;
+    color: var(--danger);
   }
 
   &__file-meta {
+    flex: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
+    font-size: 0.9rem;
   }
 
   &__file-name {
-    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   &__file-size {
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     color: var(--text-muted);
   }
 
-  &__input {
-    display: none;
-  }
-
-  &__dropzone-title {
-    font-weight: 600;
-  }
-
-  &__dropzone-hint {
-    font-size: 0.85rem;
+  &__file-remove {
+    display: flex;
+    padding: 0.35rem;
+    border: none;
+    background: none;
     color: var(--text-muted);
-    word-break: break-all;
+    font-size: 1.25rem;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--danger);
+    }
+  }
+
+  &__row {
+    display: flex;
+    gap: 1.25rem;
+
+    > * {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-soft);
+
+    &--narrow {
+      flex: 0 0 7rem !important;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 3.75rem;
+      padding: 0 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.95rem;
+      outline: none;
+
+      &:focus-visible {
+        border-color: var(--heading);
+      }
+    }
+
+    // The arrow is drawn here so the list matches the other fields in every webview.
+    select {
+      appearance: none;
+      padding-right: 2.25rem;
+      background: var(--surface)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%23646464'%3E%3Cpath d='M1 1l7 7 7-7'/%3E%3C/svg%3E")
+        no-repeat right 1rem center;
+    }
+
+    .color-field {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      height: 3.75rem;
+      padding: 0 1rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+
+      &:focus-within {
+        border-color: var(--heading);
+      }
+
+      input[type="color"] {
+        flex: none;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        border: 1px solid var(--heading);
+        cursor: pointer;
+
+        &::-webkit-color-swatch-wrapper {
+          padding: 0;
+        }
+
+        &::-webkit-color-swatch {
+          border: none;
+          border-radius: 0;
+        }
+      }
+
+      input[type="text"] {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        padding: 0;
+        border: none;
+        background: transparent;
+      }
+    }
+  }
+
+  &__styles {
+    display: flex;
+    border: 1px solid var(--border);
+  }
+
+  &__style {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    padding: 1.25rem 1.25rem;
+    border: 1px solid transparent;
+    border-right-color: var(--border);
+    background: none;
+    cursor: pointer;
+
+    .book {
+      height: 8.5rem;
+      width: 2.5rem;
+    }
+
+    // The style's diamond and label are sized for the small preview.
+    .book--top-band::after {
+      width: 0.5rem;
+      height: 0.5rem;
+    }
+
+    &--selected {
+      border-color: var(--heading);
+    }
+
+    &:not(&--selected):hover::after,
+    &:not(&--selected):focus-visible::after {
+      content: "Select";
+      position: absolute;
+      bottom: calc(100% + 0.4rem);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.25rem 0.6rem;
+      background: var(--tooltip-bg);
+      color: var(--tooltip-text);
+      font-size: 0.75rem;
+    }
+
+    // The tooltip's pointer, hanging just under the label.
+    &:not(&--selected):hover::before,
+    &:not(&--selected):focus-visible::before {
+      content: "";
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 0.4rem solid transparent;
+      border-bottom-width: 0;
+      border-top-color: var(--tooltip-bg);
+    }
+  }
+
+  &__check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      margin-top: 0.2rem;
+      width: 1rem;
+      height: 1rem;
+      accent-color: var(--button);
+    }
   }
 
   &__button {
@@ -139,7 +277,6 @@
     text-align: center;
     padding: 1rem 1.25rem;
     border: 1px solid var(--border);
-    border-radius: 6px;
     background: var(--card);
     cursor: pointer;
 
@@ -166,91 +303,12 @@
     }
   }
 
-  &__form {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
+  &__button--submit {
+    min-height: 3.9rem;
+    font-weight: 600;
 
-  &__row {
-    display: flex;
-    gap: 1rem;
-
-    >* {
-      flex: 1;
-    }
-  }
-
-  &__field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    font-size: 0.85rem;
-
-    input,
-    select {
-      background: var(--surface);
-      padding: 1rem;
-      border: none;
-      outline: none;
-      font: inherit;
-      font-weight: 400;
-    }
-
-    input[type="color"] {
-      height: 2rem;
-      width: 2rem;
-      padding: 0;
-      cursor: pointer;
-      margin-right: 1rem;
-    }
-
-    .color-field {
-      background: var(--surface);
-      height: 3rem;
-      width: 100%;
-      display: flex;
-      padding: 0 1rem;
-      align-items: center;
-
-      input[type="text"] {
-        flex: 1;
-        min-width: 0;
-        padding: 0;
-        background: transparent;
-      }
-    }
-  }
-
-  &__options {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  &__option {
-    padding: 1.25rem;
-    background: var(--surface);
-    border: 2px solid transparent;
-    cursor: pointer;
-
-    h1 {
-      font-size: 1.1rem;
-      margin-bottom: 0.5rem;
-    }
-
-    p {
-      font-size: 0.9rem;
-      color: var(--text-soft);
-    }
-
-    &:hover {
-      border-color: var(--border-strong);
-    }
-
-    &--selected,
-    &--selected:hover {
-      border-color: var(--button);
+    &:disabled {
+      opacity: 0.5;
     }
   }
 
@@ -266,17 +324,10 @@
   }
 
   &__warning {
-    margin-top: 1rem;
     padding: 0.8rem 1rem;
     border-left: 3px solid var(--warning-border);
     background: var(--warning-bg);
     font-size: 0.9rem;
     color: var(--warning-text);
   }
-}
-
-h3 {
-  font-size: 0.85rem;
-  font-weight: 400;
-  margin-bottom: -0.6rem;
 }

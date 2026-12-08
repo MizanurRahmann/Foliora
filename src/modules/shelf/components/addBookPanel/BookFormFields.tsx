@@ -1,146 +1,108 @@
 import type { CSSProperties } from "react";
 
-import type { BookSize, Orientation } from "../../placement";
+import type { BookSize } from "../../placement";
 import type { CoverStyle } from "../../types";
-import { formSpan, type BookForm } from "../../utils/bookForm";
+import type { BookForm } from "../../utils/bookForm";
+import "../book/Book.scss";
 import ColorField from "./ColorField";
 
 interface BookFormFieldsProps {
   form: BookForm;
-  pageCount: number;
+  // Null until a PDF has been chosen.
+  pageCount: number | null;
   onChange: (patch: Partial<BookForm>) => void;
 }
 
-const COVER_STYLES: { value: CoverStyle; id: string; label: string; blocks: number }[] = [
-  { value: "BOTTOM_BAND", id: "style-1", label: "Bottom band", blocks: 1 },
-  { value: "CENTER_LABEL", id: "style-2", label: "Center label", blocks: 1 },
-  { value: "DOUBLE_STRIPE", id: "style-3", label: "Double stripe", blocks: 2 },
+const COVER_STYLES: { value: CoverStyle; label: string }[] = [
+  { value: "CENTER_LABEL", label: "Framed label" },
+  { value: "BOTTOM_BAND", label: "Bottom band" },
+  { value: "TOP_BAND", label: "Top band with diamond" },
+  { value: "DOUBLE_STRIPE", label: "Double stripe" },
 ];
 
 const BOOK_SIZES: BookSize[] = ["B5", "A5"];
 
-const ORIENTATIONS: { value: Orientation; label: string }[] = [
-  { value: "VERTICAL", label: "Standing" },
-  { value: "HORIZONTAL", label: "Lying down" },
-];
-
 function BookFormFields({ form, pageCount, onChange }: BookFormFieldsProps) {
-  const span = formSpan(form, pageCount);
+  const colors = { "--primary": form.primaryColor, "--secondary": form.secondaryColor } as CSSProperties;
 
   return (
-    <form className="add-book__form" onSubmit={(e) => e.preventDefault()}>
-      <label className="add-book__field">
-        Book name
-        <input
-          type="text"
-          value={form.title}
-          maxLength={200}
-          onChange={(e) => onChange({ title: e.target.value })}
-        />
-      </label>
-      <label className="add-book__field">
-        Author
-        <input
-          type="text"
-          value={form.author}
-          maxLength={200}
-          onChange={(e) => onChange({ author: e.target.value })}
-        />
-      </label>
-
-      <div className="add-book__row">
-        <label className="add-book__field">
-          Pages
-          <input type="number" value={pageCount} readOnly disabled />
-        </label>
-        <label className="add-book__field">
-          Size
-          <select
-            value={form.bookSize}
-            onChange={(e) => onChange({ bookSize: e.target.value as BookSize })}
-          >
-            {BOOK_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="add-book__field">
-          Orientation
-          <select
-            value={form.orientation}
-            onChange={(e) => onChange({ orientation: e.target.value as Orientation })}
-          >
-            {ORIENTATIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <p className="add-book__hint">
-        This book takes {span} {span === 1 ? "space" : "spaces"} on a shelf.
-      </p>
-
-      <h3>Book Cover Colors</h3>
-      <div className="add-book__row-wrapper">
-        <div className="add-book__row">
-          <ColorField
-            label="Primary color"
-            value={form.primaryColor}
-            onChange={(hex) => onChange({ primaryColor: hex })}
-          />
-          <ColorField
-            label="Secondary color"
-            value={form.secondaryColor}
-            onChange={(hex) => onChange({ secondaryColor: hex })}
-          />
+    <>
+      <section className="add-book__section">
+        <h3 className="add-book__heading">Basic Information</h3>
+        <div className="add-book__box">
+          <label className="add-book__field">
+            Book Name
+            <input type="text" value={form.title} maxLength={200} onChange={(e) => onChange({ title: e.target.value })} />
+          </label>
+          <div className="add-book__row">
+            <label className="add-book__field">
+              Author
+              <input
+                type="text"
+                value={form.author}
+                maxLength={200}
+                onChange={(e) => onChange({ author: e.target.value })}
+              />
+            </label>
+            <label className="add-book__field add-book__field--narrow">
+              Pages
+              <input type="text" value={pageCount ?? ""} readOnly />
+            </label>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <h3>Book Cover Styles</h3>
-      <div className="add-book__row-wrapper">
-        <div
-          className="styles"
-          role="radiogroup"
-          aria-label="Book cover style"
-          style={
-            {
-              "--primary": form.primaryColor,
-              "--secondary": form.secondaryColor,
-            } as CSSProperties
-          }
-        >
+      <section className="add-book__section">
+        <h3 className="add-book__heading">Size &amp; Colour</h3>
+        <div className="add-book__box">
+          <div className="add-book__row">
+            <label className="add-book__field add-book__field--narrow">
+              Size
+              <select value={form.bookSize} onChange={(e) => onChange({ bookSize: e.target.value as BookSize })}>
+                {BOOK_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ColorField
+              label="Primary Colour"
+              value={form.primaryColor}
+              onChange={(hex) => onChange({ primaryColor: hex })}
+            />
+            <ColorField
+              label="Secondary Colour"
+              value={form.secondaryColor}
+              onChange={(hex) => onChange({ secondaryColor: hex })}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="add-book__section">
+        <h3 className="add-book__heading">Book Cover Style</h3>
+        <div className="add-book__styles" role="radiogroup" aria-label="Book cover style" style={colors}>
           {COVER_STYLES.map((style) => {
             const selected = form.coverStyle === style.value;
             return (
-              <div
+              <button
                 key={style.value}
-                id={style.id}
+                type="button"
                 role="radio"
-                tabIndex={0}
                 aria-checked={selected}
                 aria-label={style.label}
-                className={`style${selected ? " style--selected" : ""}`}
+                className={`add-book__style${selected ? " add-book__style--selected" : ""}`}
                 onClick={() => onChange({ coverStyle: style.value })}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onChange({ coverStyle: style.value });
-                  }
-                }}
               >
-                {Array.from({ length: style.blocks }, (_, i) => (
-                  <div key={i} className="block"></div>
-                ))}
-              </div>
+                {/* The same classes as a shelf spine, so the preview is exactly what is shelved. */}
+                <span className={`book book--${style.value.toLowerCase().replace(/_/g, "-")} book--preview`} />
+              </button>
             );
           })}
         </div>
-      </div>
-    </form>
+      </section>
+    </>
   );
 }
 

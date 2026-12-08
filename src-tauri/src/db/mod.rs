@@ -12,6 +12,7 @@ pub struct Db(pub Mutex<Connection>);
 const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0001_init.sql"),
     include_str!("../../migrations/0002_decorations.sql"),
+    include_str!("../../migrations/0003_top_band_cover.sql"),
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;

@@ -1,27 +1,40 @@
+@font-face {
+    font-family: "Stylebooks";
+    src: url("./assets/fonts/StylebooksTypeface-Regular.otf") format("opentype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+}
+
 :root {
     --font-family: "Figtree", sans-serif;
 
     // Theme colours for the app's own interface. Book covers, pages and the reader keep their own.
-    // The light values are the original palette; the dark theme is chosen in Settings.
+    // The light values follow the design system: #333333 title, text and buttons; #646464 labels;
+    // #C2C2C2 borders; #F3F3F3 inputs and shelves; #FFFFFF page, side nav and floating forms.
     --bg: #FFFFFF;
-    --surface: #EEE8D4;
-    --surface-hover: #e6dec5;
-    --surface-selected: #f6f1e2;
-    --card: #fff;
+    --surface: #F3F3F3;
+    --surface-hover: #EAEAEA;
+    --surface-selected: #F9F9F9;
+    --card: #FFFFFF;
     --text: #333333;
-    --text-soft: #555;
-    --text-muted: #777;
-    --heading: #5c3d2e;
-    --border: #ccc;
-    --border-soft: #eee;
-    --border-strong: #bbb;
-    --accent: #8966BD;
+    --text-soft: #646464;
+    --text-muted: #646464;
+    --heading: #333333;
+    --border: #C2C2C2;
+    --border-soft: #F3F3F3;
+    --border-strong: #C2C2C2;
+    --accent: #333333;
     --button: #333333;
-    --button-text: #fff;
-    --shelf-board: #5c3d2e;
-    --menu-hover: #e0dfdf;
+    --button-text: #FFFFFF;
+    --nav-bg: #FFFFFF;
+    --shelf-bg: #F3F3F3;
+    --shelf-board: #333333;
+    --slot-line: #C2C2C2;
+    --menu-hover: #F9F9F9;
     --tooltip-bg: #333333;
-    --tooltip-text: #fff;
+    --tooltip-text: #FFFFFF;
+    --brand-filter: none;
     --danger: #b3261e;
     --danger-bg: #fdecea;
     --danger-text: #7a1612;
@@ -55,7 +68,11 @@
     --accent: #a487d4;
     --button: #e8e1d2;
     --button-text: #1f1b17;
+    --nav-bg: #2c2621;
+    --shelf-bg: #1f1b17;
     --shelf-board: #6b4a38;
+    --slot-line: transparent;
+    --brand-filter: invert(0.9);
     --menu-hover: #3a332c;
     --tooltip-bg: #e8e1d2;
     --tooltip-text: #1f1b17;

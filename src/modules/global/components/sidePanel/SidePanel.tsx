@@ -1,16 +1,17 @@
 import { useEffect, type ReactNode } from "react";
-import { IoClose } from "react-icons/io5";
+import { PiX } from "react-icons/pi";
 import "./SidePanel.scss";
 
 interface SidePanelProps {
   isOpen: boolean;
   title: string;
+  description?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
 }
 
-function SidePanel({ isOpen, title, onClose, children, footer }: SidePanelProps) {
+function SidePanel({ isOpen, title, description, onClose, children, footer }: SidePanelProps) {
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -25,12 +26,13 @@ function SidePanel({ isOpen, title, onClose, children, footer }: SidePanelProps)
       <div className="side-panel__backdrop" onClick={onClose} />
       <aside className="side-panel__drawer" role="dialog" aria-modal="true" aria-label={title}>
         <header className="side-panel__header">
-          <h2 className="side-panel__title">
-            {title}
-          </h2>
+          <div>
+            <h2 className="side-panel__title">{title}</h2>
+            {description && <p className="side-panel__description">{description}</p>}
+          </div>
 
           <button type="button" className="side-panel__close" aria-label="Close" onClick={onClose}>
-            <IoClose />
+            <PiX />
           </button>
         </header>
         <div className="side-panel__body">{children}</div>

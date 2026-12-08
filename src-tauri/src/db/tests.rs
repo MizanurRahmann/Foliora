@@ -349,3 +349,30 @@ fn seeds_the_decoration_catalog() {
     assert_eq!(keys, ["vase", "clock", "calendar", "plant", "globe", "photo-frame"]);
     assert!(rows.iter().all(|(_, span, active)| *span >= 1 && *active == 1));
 }
+
+#[test]
+fn the_new_cover_style_migration_keeps_books_and_their_places() {
+    let mut conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(PRAGMAS).unwrap();
+    for sql in &MIGRATIONS[..2] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.execute_batch("PRAGMA user_version = 2").unwrap();
+    let book = add_book(&conn, "a");
+    place(&conn, 1, book, 3, 2).unwrap();
+    conn.execute("UPDATE books SET cover_style = 'DOUBLE_STRIPE', updated_at = '2000-01-01 00:00:00'", [])
+        .unwrap();
+
+    migrate(&mut conn, None).unwrap();
+
+    let kept: (String, String, i64) = conn
+        .query_row(
+            "SELECT b.cover_style, b.updated_at, i.start_slot FROM books b JOIN shelf_items i ON i.book_id = b.id",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(kept, ("DOUBLE_STRIPE".into(), "2000-01-01 00:00:00".into(), 3));
+    conn.execute("UPDATE books SET cover_style = 'TOP_BAND'", []).unwrap();
+    assert!(conn.execute("UPDATE books SET cover_style = 'PLAID'", []).is_err());
+}

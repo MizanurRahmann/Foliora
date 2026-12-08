@@ -11,7 +11,7 @@ export interface BookForm {
   secondaryColor: string;
 }
 
-export const DEFAULT_COLORS = { primaryColor: "#1d3557", secondaryColor: "#f1faee" };
+export const DEFAULT_COLORS = { primaryColor: "#527553", secondaryColor: "#ffffff" };
 
 // The title falls back to the file name when the PDF has none. Size and orientation start from the
 // user's defaults (Settings).

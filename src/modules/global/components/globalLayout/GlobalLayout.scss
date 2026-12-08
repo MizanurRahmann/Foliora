@@ -14,7 +14,7 @@
     &__side-menu {
         width: 3.5rem;
         height: 100vh;
-        background: var(--surface);
+        background: var(--nav-bg);
     }
 
     &__inner {
@@ -26,6 +26,11 @@
         height: 100vh;
         overflow-y: auto;
         background: var(--bg);
+
+        // The shelf wall runs to the bottom of the window; the other views stay on the page colour.
+        &:has(.shelf) {
+            background: var(--shelf-bg);
+        }
     }
 
     &__message {

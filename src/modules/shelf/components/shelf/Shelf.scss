@@ -5,10 +5,11 @@
     height: 15rem;
     display: grid;
     grid-template-columns: repeat(var(--capacity), var(--slot-width));
-    grid-template-rows: 15rem;
+    // 14rem for the items plus the 1rem board, so nothing is cut off at the bottom.
+    grid-template-rows: 14rem;
     align-items: end;
     overflow-x: auto;
-    // background: #f7f1e8;
+    background: var(--shelf-bg);
     border-bottom: 1rem solid var(--shelf-board);
 
     // Items share row 1 with the empty slots and sit on top of them.

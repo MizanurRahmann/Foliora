@@ -30,7 +30,7 @@ function EditBookPanel({ isOpen, book, onClose, onSave }: EditBookPanelProps) {
   }, [isOpen, bookId]);
 
   const handleSave = async () => {
-    if (!book || !form) return;
+    if (!book || !form || !isFormValid(form) || isSaving) return;
     setIsSaving(true);
     const failure = await onSave(book.id, formToFields(form));
     setIsSaving(false);
@@ -38,38 +38,37 @@ function EditBookPanel({ isOpen, book, onClose, onSave }: EditBookPanelProps) {
     else onClose();
   };
 
-  const footer = (
-    <>
-      <button type="button" className="add-book__button add-book__button--w30" onClick={onClose}>
-        Cancel
-      </button>
-      <button
-        type="button"
-        className="add-book__button add-book__button--primary add-book__button--w70"
-        disabled={!form || !isFormValid(form) || isSaving}
-        onClick={() => void handleSave()}
-      >
-        {isSaving ? "Saving..." : "Save changes"}
-      </button>
-    </>
-  );
-
   return (
-    <SidePanel isOpen={isOpen} title="Edit Book" onClose={onClose} footer={footer}>
+    <SidePanel isOpen={isOpen} title="Edit Book" description="Update your book's details and cover." onClose={onClose}>
       {book && form && (
-        <BookFormFields
-          form={form}
-          pageCount={book.pageCount}
-          onChange={(patch) => {
-            setError(null);
-            setForm({ ...form, ...patch });
+        <form
+          className="add-book__form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSave();
           }}
-        />
-      )}
-      {error && (
-        <p className="add-book__error" role="alert">
-          {error}
-        </p>
+        >
+          <BookFormFields
+            form={form}
+            pageCount={book.pageCount}
+            onChange={(patch) => {
+              setError(null);
+              setForm({ ...form, ...patch });
+            }}
+          />
+          {error && (
+            <p className="add-book__error" role="alert">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="add-book__button add-book__button--primary add-book__button--submit"
+            disabled={!isFormValid(form) || isSaving}
+          >
+            {isSaving ? "Saving..." : "Save Changes"}
+          </button>
+        </form>
       )}
     </SidePanel>
   );
