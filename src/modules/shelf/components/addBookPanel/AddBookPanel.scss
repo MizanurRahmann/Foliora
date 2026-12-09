@@ -303,6 +303,17 @@
     }
   }
 
+  // Sits close under Save, outlined so it does not compete with it.
+  &__button--delete {
+    margin-top: -1rem;
+    border-color: var(--danger);
+    color: var(--danger);
+
+    &:hover {
+      background: var(--danger-bg);
+    }
+  }
+
   &__button--submit {
     min-height: 3.9rem;
     font-weight: 600;

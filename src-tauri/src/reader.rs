@@ -67,7 +67,7 @@ mod tests {
     use super::*;
     use crate::books::{AddBookRequest, BookFields, CoverStyle, StorageMode, add};
     use crate::db::open_in_memory;
-    use crate::placement::{BookSize, Orientation};
+    use crate::placement::BookSize;
     use crate::testutil::{TempDir, make_pdf};
 
     fn add_book(conn: &mut Connection, dir: &TempDir, books_dir: &Path, mode: StorageMode, name: &str) -> i64 {
@@ -79,7 +79,6 @@ mod tests {
                 title: name.into(),
                 author: None,
                 book_size: BookSize::B5,
-                orientation: Orientation::Vertical,
                 cover_style: CoverStyle::BottomBand,
                 primary_color: "#112233".into(),
                 secondary_color: "#aabbcc".into(),

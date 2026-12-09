@@ -93,8 +93,8 @@ mod tests {
     use crate::db::open_in_memory;
     use crate::items::{move_item, swap_books};
 
-    const VASE: i64 = 1; // span 2
-    const CLOCK: i64 = 2; // span 1
+    const VASE: i64 = 1; // span 4
+    const CLOCK: i64 = 2; // span 3
 
     fn placement(conn: &Connection, decoration_id: i64) -> (i64, i64, i64, i64) {
         conn.query_row(
@@ -143,7 +143,7 @@ mod tests {
         place_book(&conn, 1, 1, 1);
         let id = add(&mut conn, VASE, None).unwrap();
         let (_, shelf, start, span) = placement(&conn, id);
-        assert_eq!((shelf, start, span), (1, 2, 2));
+        assert_eq!((shelf, start, span), (1, 2, 4));
     }
 
     #[test]
@@ -151,7 +151,7 @@ mod tests {
         let mut conn = open_in_memory().unwrap();
         let id = add(&mut conn, CLOCK, Some(Slot { shelf_id: 3, start: 7 })).unwrap();
         let (_, shelf, start, span) = placement(&conn, id);
-        assert_eq!((shelf, start, span), (3, 7, 1));
+        assert_eq!((shelf, start, span), (3, 7, 3));
     }
 
     #[test]
@@ -163,7 +163,7 @@ mod tests {
 
         let over_book = add(&mut conn, VASE, Some(Slot { shelf_id: 1, start: 4 })).unwrap_err();
         let over_vase = add(&mut conn, CLOCK, Some(Slot { shelf_id: 1, start: 11 })).unwrap_err();
-        let past_end = add(&mut conn, VASE, Some(Slot { shelf_id: 1, start: 24 })).unwrap_err();
+        let past_end = add(&mut conn, VASE, Some(Slot { shelf_id: 1, start: 40 })).unwrap_err();
         assert_eq!(over_book.code(), "SLOT_OCCUPIED");
         assert_eq!(over_vase.code(), "SLOT_OCCUPIED");
         assert_eq!(past_end.code(), "EXCEEDS_CAPACITY");

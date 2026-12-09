@@ -7,12 +7,11 @@ export type Theme = "light" | "dark" | "system";
 export interface Settings {
   theme: Theme;
   defaultBookSize: "A5" | "B5";
-  defaultOrientation: "VERTICAL" | "HORIZONTAL";
   defaultStorageMode: "COPY" | "LINK";
 }
 
 // Keys as stored in app_settings.
-export type SettingKey = "theme" | "default_book_size" | "default_orientation" | "default_storage_mode";
+export type SettingKey = "theme" | "default_book_size" | "default_storage_mode";
 
 export interface BackupSummary {
   path: string;

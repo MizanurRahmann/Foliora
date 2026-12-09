@@ -7,6 +7,7 @@ import { addBook, refreshFileStatus, relinkBook, removeBook, updateBook } from "
 import {
   createShelf,
   deleteShelf,
+  fitShelves,
   listShelves,
   reorderShelves,
   updateShelf,
@@ -88,6 +89,9 @@ export function useShelves() {
     [],
   );
 
+  // Stable, so measuring the window does not restart on every render.
+  const fit = useCallback((capacity: number) => run(() => fitShelves(capacity)), [run]);
+
   // Quietly re-reads the shelves, for changes made outside these actions (reading progress, file status).
   const refresh = useCallback(async () => {
     try {
@@ -103,6 +107,7 @@ export function useShelves() {
     loadError,
     reload,
     refresh,
+    fit,
     create: (name: string, capacity: number) => run(() => createShelf(name, capacity)),
     update: (id: number, name: string, capacity: number) =>
       run(() => updateShelf(id, name, capacity)),

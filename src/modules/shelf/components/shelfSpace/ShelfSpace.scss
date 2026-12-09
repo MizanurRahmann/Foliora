@@ -2,9 +2,13 @@
     grid-row: 1;
     height: 14rem;
 
-    // Dashed guides between the slots.
+    // Dashed guides between the slots, seen only while something is being dragged.
     & + & {
-        border-left: 1px dashed var(--slot-line);
+        border-left: 1px dashed transparent;
+    }
+
+    .shelf--dragging & + & {
+        border-left-color: var(--slot-line);
     }
 
     &--start {

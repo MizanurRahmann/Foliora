@@ -49,6 +49,7 @@ pub fn run() {
             commands::list_shelves,
             commands::create_shelf,
             commands::update_shelf,
+            commands::fit_shelves,
             commands::reorder_shelves,
             commands::delete_shelf,
             commands::inspect_pdf,

@@ -8,7 +8,6 @@ import { applyTheme } from "./theme";
 export const DEFAULT_SETTINGS: Settings = {
   theme: "light",
   defaultBookSize: "B5",
-  defaultOrientation: "VERTICAL",
   defaultStorageMode: "COPY",
 };
 

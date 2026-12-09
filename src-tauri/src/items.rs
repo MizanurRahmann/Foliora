@@ -132,7 +132,7 @@ mod tests {
             .collect()
     }
 
-    // The seed data has four shelves with 24 slots each, ids 1 to 4.
+    // The seed data has four shelves with 42 slots each, ids 1 to 4.
 
     #[test]
     fn moves_within_a_shelf() {
@@ -185,10 +185,10 @@ mod tests {
     fn refuses_to_go_past_the_shelf_end() {
         let mut conn = open_in_memory().unwrap();
         let wide = place(&conn, "Wide", 1, 1, 4);
-        assert_eq!(move_item(&mut conn, wide, 1, 22).unwrap_err().code(), "EXCEEDS_CAPACITY");
+        assert_eq!(move_item(&mut conn, wide, 1, 40).unwrap_err().code(), "EXCEEDS_CAPACITY");
         assert_eq!(move_item(&mut conn, wide, 1, 0).unwrap_err().code(), "EXCEEDS_CAPACITY");
-        move_item(&mut conn, wide, 1, 21).unwrap();
-        assert_eq!(position(&conn, wide), (1, 21));
+        move_item(&mut conn, wide, 1, 39).unwrap();
+        assert_eq!(position(&conn, wide), (1, 39));
     }
 
     #[test]
@@ -273,9 +273,9 @@ mod tests {
     #[test]
     fn refuses_a_swap_that_does_not_fit() {
         let mut conn = open_in_memory().unwrap();
-        // Shelf 1 has 24 slots. The wide book would land on the last slot.
+        // Shelf 1 has 42 slots. The wide book would land on the last slot.
         let wide = place(&conn, "Wide", 2, 1, 4);
-        let thin = place(&conn, "Thin", 1, 24, 1);
+        let thin = place(&conn, "Thin", 1, 42, 1);
         let before = snapshot(&conn);
         assert_eq!(swap_books(&mut conn, wide, thin).unwrap_err().code(), "SWAP_NOT_POSSIBLE");
         assert_eq!(snapshot(&conn), before);

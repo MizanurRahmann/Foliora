@@ -305,7 +305,7 @@ pub fn restore(conn: &mut Connection, paths: &LibraryPaths, archive: &Path) -> A
 mod tests {
     use super::*;
     use crate::books::{AddBookRequest, BookFields, CoverStyle, StorageMode};
-    use crate::placement::{BookSize, Orientation, Slot};
+    use crate::placement::{BookSize, Slot};
     use crate::testutil::{TempDir, make_pdf};
     use crate::{decorations, settings, shelves};
 
@@ -330,7 +330,6 @@ mod tests {
                 title: title.into(),
                 author: Some("Someone".into()),
                 book_size: BookSize::A5,
-                orientation: Orientation::Vertical,
                 cover_style: CoverStyle::CenterLabel,
                 primary_color: "#112233".into(),
                 secondary_color: "#aabbcc".into(),

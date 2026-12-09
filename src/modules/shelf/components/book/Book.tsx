@@ -15,7 +15,8 @@ interface BookProps {
   isNew?: boolean;
   isMoved?: boolean;
   isDragging?: boolean;
-  onOpenMenu?: (book: BookSummary, anchor: MenuAnchor) => void;
+  // Right click, the menu key or Shift+F10.
+  onEdit?: (book: BookSummary) => void;
   onOpen?: (book: BookSummary, element: HTMLElement) => void;
   onDragStart?: (info: { itemId: number; span: number }) => void;
   onDragEnd?: () => void;
@@ -33,7 +34,7 @@ function Book({
   isNew = false,
   isMoved = false,
   isDragging = false,
-  onOpenMenu,
+  onEdit,
   onOpen,
   onDragStart,
   onDragEnd,
@@ -47,6 +48,7 @@ function Book({
   const className = [
     "book",
     `book--${book.coverStyle.toLowerCase().replace(/_/g, "-")}`,
+    span > 1 && "book--thick",
     isDragging && "book--dragging",
     isNew && "book--new",
     isMoved && "book--moved",
@@ -68,7 +70,7 @@ function Book({
 
   const handleContextMenu = (event: MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
-    onOpenMenu?.(book, { x: event.clientX, y: event.clientY });
+    onEdit?.(book);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -79,8 +81,7 @@ function Book({
     }
     if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
     event.preventDefault();
-    const rect = event.currentTarget.getBoundingClientRect();
-    onOpenMenu?.(book, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    onEdit?.(book);
   };
 
   return (
@@ -92,8 +93,7 @@ function Book({
       role="button"
       data-book-id={book.id}
       aria-label={label}
-      aria-haspopup="menu"
-      title={book.author ? `${book.title} \u2014 ${book.author}` : book.title}
+      aria-haspopup="dialog"
       onDragStart={handleDragStart}
       onDragEnd={() => onDragEnd?.()}
       onClick={(event) => onOpen?.(book, event.currentTarget)}

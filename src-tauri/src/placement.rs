@@ -10,15 +10,8 @@ pub enum BookSize {
     B5,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "UPPERCASE")]
-pub enum Orientation {
-    Vertical,
-    Horizontal,
-}
-
-/// Vertical books over this many pages need two slots.
-const THICK_BOOK_PAGES: u32 = 800;
+/// Books over this many pages are thicker and take two slots.
+const THICK_BOOK_PAGES: u32 = 300;
 
 impl BookSize {
     pub fn as_str(self) -> &'static str {
@@ -27,40 +20,10 @@ impl BookSize {
             BookSize::B5 => "B5",
         }
     }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "A5" => Some(BookSize::A5),
-            "B5" => Some(BookSize::B5),
-            _ => None,
-        }
-    }
 }
 
-impl Orientation {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Orientation::Vertical => "VERTICAL",
-            Orientation::Horizontal => "HORIZONTAL",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "VERTICAL" => Some(Orientation::Vertical),
-            "HORIZONTAL" => Some(Orientation::Horizontal),
-            _ => None,
-        }
-    }
-}
-
-pub fn book_span(size: BookSize, orientation: Orientation, pages: u32) -> i64 {
-    match (orientation, size) {
-        (Orientation::Vertical, _) if pages > THICK_BOOK_PAGES => 2,
-        (Orientation::Vertical, _) => 1,
-        (Orientation::Horizontal, BookSize::A5) => 4,
-        (Orientation::Horizontal, BookSize::B5) => 5,
-    }
+pub fn book_span(pages: u32) -> i64 {
+    if pages > THICK_BOOK_PAGES { 2 } else { 1 }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -185,8 +148,6 @@ mod tests {
     #[derive(Deserialize)]
     struct SpanCase {
         name: String,
-        size: BookSize,
-        orientation: Orientation,
         pages: u32,
         expect: i64,
     }
@@ -233,7 +194,7 @@ mod tests {
     #[test]
     fn book_span_cases() {
         for c in cases().book_span {
-            assert_eq!(book_span(c.size, c.orientation, c.pages), c.expect, "{}", c.name);
+            assert_eq!(book_span(c.pages), c.expect, "{}", c.name);
         }
     }
 

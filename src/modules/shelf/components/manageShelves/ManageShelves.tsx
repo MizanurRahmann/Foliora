@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import type { AppError } from "../../../../api/error";
-import { DEFAULT_SHELF_CAPACITY, MAX_SHELF_CAPACITY, MIN_SHELF_CAPACITY } from "../../constants";
+import { DEFAULT_SHELF_CAPACITY } from "../../constants";
 import type { ActionResult } from "../../hooks/useShelves";
 import type { ShelfData } from "../../types";
 import { moveId } from "../../utils/reorder";
@@ -19,13 +19,13 @@ interface ManageShelvesProps {
 
 function ManageShelves({ shelves, onCreate, onUpdate, onReorder, onDelete }: ManageShelvesProps) {
   const [newName, setNewName] = useState("");
-  const [newCapacity, setNewCapacity] = useState(String(DEFAULT_SHELF_CAPACITY));
   const [createError, setCreateError] = useState<AppError | null>(null);
   const [listError, setListError] = useState<AppError | null>(null);
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
-    const error = await onCreate(newName, Number(newCapacity));
+    // The shelves view then sets its length to fit the window.
+    const error = await onCreate(newName, DEFAULT_SHELF_CAPACITY);
     setCreateError(error);
     if (!error) setNewName("");
   };
@@ -43,16 +43,6 @@ function ManageShelves({ shelves, onCreate, onUpdate, onReorder, onDelete }: Man
         <label>
           <span>New shelf name</span>
           <input value={newName} maxLength={100} onChange={(event) => setNewName(event.target.value)} />
-        </label>
-        <label>
-          <span>Spaces</span>
-          <input
-            type="number"
-            min={MIN_SHELF_CAPACITY}
-            max={MAX_SHELF_CAPACITY}
-            value={newCapacity}
-            onChange={(event) => setNewCapacity(event.target.value)}
-          />
         </label>
         <button type="submit" className="btn_primary">
           Add shelf
@@ -72,7 +62,7 @@ function ManageShelves({ shelves, onCreate, onUpdate, onReorder, onDelete }: Man
               shelf={shelf}
               isFirst={index === 0}
               isLast={index === shelves.length - 1}
-              onSave={(name, capacity) => onUpdate(shelf.id, name, capacity)}
+              onSave={(name) => onUpdate(shelf.id, name, shelf.capacity)}
               onMove={(delta) => void handleMove(index, delta)}
               onDelete={() => onDelete(shelf.id)}
             />

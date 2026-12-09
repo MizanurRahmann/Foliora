@@ -11,7 +11,6 @@ use crate::error::{AppError, AppResult};
 const SETTINGS: &[(&str, &[&str], &str)] = &[
     ("theme", &["light", "dark", "system"], "light"),
     ("default_book_size", &["A5", "B5"], "B5"),
-    ("default_orientation", &["VERTICAL", "HORIZONTAL"], "VERTICAL"),
     ("default_storage_mode", &["COPY", "LINK"], "COPY"),
 ];
 
@@ -20,7 +19,6 @@ const SETTINGS: &[(&str, &[&str], &str)] = &[
 pub struct Settings {
     pub theme: String,
     pub default_book_size: String,
-    pub default_orientation: String,
     pub default_storage_mode: String,
 }
 
@@ -41,7 +39,6 @@ pub fn get(conn: &Connection) -> AppResult<Settings> {
     Ok(Settings {
         theme: value("theme"),
         default_book_size: value("default_book_size"),
-        default_orientation: value("default_orientation"),
         default_storage_mode: value("default_storage_mode"),
     })
 }
@@ -76,7 +73,6 @@ mod tests {
             Settings {
                 theme: "light".into(),
                 default_book_size: "B5".into(),
-                default_orientation: "VERTICAL".into(),
                 default_storage_mode: "COPY".into(),
             }
         );

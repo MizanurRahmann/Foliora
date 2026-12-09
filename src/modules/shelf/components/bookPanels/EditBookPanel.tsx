@@ -12,9 +12,11 @@ interface EditBookPanelProps {
   book: BookSummary | null;
   onClose: () => void;
   onSave: (id: number, fields: BookFields) => Promise<AppError | null>;
+  // Asks to delete the book; the next panel confirms it.
+  onDelete: (book: BookSummary) => void;
 }
 
-function EditBookPanel({ isOpen, book, onClose, onSave }: EditBookPanelProps) {
+function EditBookPanel({ isOpen, book, onClose, onSave, onDelete }: EditBookPanelProps) {
   const [form, setForm] = useState<BookForm | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -67,6 +69,14 @@ function EditBookPanel({ isOpen, book, onClose, onSave }: EditBookPanelProps) {
             disabled={!isFormValid(form) || isSaving}
           >
             {isSaving ? "Saving..." : "Save Changes"}
+          </button>
+          <button
+            type="button"
+            className="add-book__button add-book__button--delete"
+            disabled={isSaving}
+            onClick={() => onDelete(book)}
+          >
+            Delete Book
           </button>
         </form>
       )}

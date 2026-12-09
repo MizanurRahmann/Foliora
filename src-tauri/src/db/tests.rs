@@ -45,7 +45,7 @@ fn migrates_to_latest_and_seeds_default_shelves() {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    assert_eq!(capacities, vec![24; 4]);
+    assert_eq!(capacities, vec![42; 4]);
 }
 
 #[test]
@@ -131,8 +131,8 @@ fn same_slots_on_a_different_shelf_are_fine() {
 fn rejects_items_beyond_shelf_capacity() {
     let conn = db();
     let a = add_book(&conn, "a");
-    assert!(matches!(place(&conn, 1, a, 24, 2).unwrap_err(), AppError::ExceedsCapacity));
-    place(&conn, 1, a, 23, 2).unwrap();
+    assert!(matches!(place(&conn, 1, a, 42, 2).unwrap_err(), AppError::ExceedsCapacity));
+    place(&conn, 1, a, 41, 2).unwrap();
 }
 
 #[test]
@@ -205,9 +205,9 @@ fn shelf_capacity_cannot_shrink_below_occupied_space() {
 }
 
 #[test]
-fn shelf_capacity_is_limited_to_1_through_60() {
+fn shelf_capacity_is_limited_to_1_through_100() {
     let conn = db();
-    for capacity in [0, 61] {
+    for capacity in [0, 101] {
         let err = conn
             .execute("UPDATE shelves SET capacity = ?1 WHERE id = 2", [capacity])
             .map_err(AppError::from)
@@ -375,4 +375,94 @@ fn the_new_cover_style_migration_keeps_books_and_their_places() {
     assert_eq!(kept, ("DOUBLE_STRIPE".into(), "2000-01-01 00:00:00".into(), 3));
     conn.execute("UPDATE books SET cover_style = 'TOP_BAND'", []).unwrap();
     assert!(conn.execute("UPDATE books SET cover_style = 'PLAID'", []).is_err());
+}
+
+/// A library as it was before slots narrowed, with `items` of (shelf, start, span, pages).
+fn old_library(items: &[(i64, i64, i64, i64)]) -> Connection {
+    let mut conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(PRAGMAS).unwrap();
+    for sql in &MIGRATIONS[..3] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.execute_batch("PRAGMA user_version = 3").unwrap();
+    for &(shelf, start, span, pages) in items {
+        let book = add_book(&conn, "b");
+        conn.execute("UPDATE books SET page_count = ?1 WHERE id = ?2", [pages, book]).unwrap();
+        place(&conn, shelf, book, start, span).unwrap();
+    }
+    migrate(&mut conn, None).unwrap();
+    conn
+}
+
+/// (shelf, start, span) of every item, in the order the books were added.
+fn places(conn: &Connection) -> Vec<(i64, i64, i64)> {
+    conn.prepare("SELECT shelf_id, start_slot, span_slots FROM shelf_items ORDER BY book_id")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+#[test]
+fn narrowing_the_slots_remeasures_items_and_pushes_them_apart() {
+    // A thick book beside two others, and a lying book that now stands.
+    let conn = old_library(&[(1, 1, 1, 500), (1, 2, 1, 100), (1, 3, 1, 100), (2, 7, 5, 100)]);
+    assert_eq!(places(&conn), [(1, 1, 2), (1, 3, 1), (1, 4, 1), (2, 7, 1)]);
+}
+
+#[test]
+fn narrowing_the_slots_pulls_items_back_from_the_end() {
+    let mut conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(PRAGMAS).unwrap();
+    for sql in &MIGRATIONS[..3] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.execute_batch("PRAGMA user_version = 3; UPDATE shelves SET capacity = 3").unwrap();
+    let (a, b) = (add_book(&conn, "a"), add_book(&conn, "b"));
+    conn.execute("UPDATE books SET page_count = 500", []).unwrap();
+    place(&conn, 1, a, 2, 1).unwrap();
+    place(&conn, 1, b, 3, 1).unwrap();
+
+    migrate(&mut conn, None).unwrap();
+
+    // Only one two-slot book fits a three-slot shelf; the other moves to the next shelf.
+    assert_eq!(places(&conn), [(1, 2, 2), (2, 1, 2)]);
+}
+
+#[test]
+fn narrowing_the_slots_adds_a_shelf_when_nothing_has_room() {
+    let mut conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(PRAGMAS).unwrap();
+    for sql in &MIGRATIONS[..3] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.execute_batch("PRAGMA user_version = 3; DELETE FROM shelves WHERE id > 1; UPDATE shelves SET capacity = 1")
+        .unwrap();
+    let a = add_book(&conn, "a");
+    conn.execute("UPDATE books SET page_count = 500", []).unwrap();
+    place(&conn, 1, a, 1, 1).unwrap();
+
+    migrate(&mut conn, None).unwrap();
+
+    assert_eq!(health(&conn).unwrap().shelf_count, 2);
+    let (shelf, start, span) = places(&conn)[0];
+    assert_ne!(shelf, 1);
+    assert_eq!((start, span), (1, 2));
+}
+
+#[test]
+fn narrowing_the_slots_widens_default_shelves_and_decorations() {
+    let conn = old_library(&[]);
+    let capacities: i64 = conn.query_row("SELECT MIN(capacity) FROM shelves", [], |r| r.get(0)).unwrap();
+    assert_eq!(capacities, 42);
+    let spans: Vec<i64> = conn
+        .prepare("SELECT default_span FROM decoration_catalog ORDER BY id")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    // Vase, clock, calendar, plant, globe, photo frame.
+    assert_eq!(spans, [4, 3, 3, 5, 4, 3]);
 }

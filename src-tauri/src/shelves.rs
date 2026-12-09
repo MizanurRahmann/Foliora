@@ -5,7 +5,7 @@ use crate::error::{AppError, AppResult, BlockingItem};
 use crate::placement::{Placed, ShelfLayout};
 
 pub const MIN_CAPACITY: i64 = 1;
-pub const MAX_CAPACITY: i64 = 60;
+pub const MAX_CAPACITY: i64 = 100;
 const MAX_NAME_CHARS: usize = 100;
 
 #[derive(Debug, Serialize)]
@@ -16,7 +16,6 @@ pub struct BookSummary {
     pub author: Option<String>,
     pub page_count: i64,
     pub book_size: String,
-    pub orientation: String,
     pub cover_style: String,
     pub primary_color: String,
     pub secondary_color: String,
@@ -63,7 +62,7 @@ pub fn list(conn: &Connection) -> AppResult<Vec<Shelf>> {
     let mut stmt = conn.prepare(
         "SELECT s.id, s.name, s.capacity, s.sort_order,
                 si.id, si.start_slot, si.span_slots, si.decoration_id,
-                b.id, b.title, b.author, b.page_count, b.book_size, b.orientation,
+                b.id, b.title, b.author, b.page_count, b.book_size,
                 b.cover_style, b.primary_color, b.secondary_color, b.file_status,
                 b.storage_mode, b.file_size_bytes, b.original_file_name, b.created_at, b.last_read_page,
                 d.catalog_id, COALESCE(d.custom_name, c.name), c.asset_key
@@ -99,25 +98,24 @@ pub fn list(conn: &Connection) -> AppResult<Vec<Shelf>> {
                 author: row.get(10)?,
                 page_count: row.get(11)?,
                 book_size: row.get(12)?,
-                orientation: row.get(13)?,
-                cover_style: row.get(14)?,
-                primary_color: row.get(15)?,
-                secondary_color: row.get(16)?,
-                file_status: row.get(17)?,
-                storage_mode: row.get(18)?,
-                file_size_bytes: row.get(19)?,
-                original_file_name: row.get(20)?,
-                created_at: row.get(21)?,
-                last_read_page: row.get(22)?,
+                cover_style: row.get(13)?,
+                primary_color: row.get(14)?,
+                secondary_color: row.get(15)?,
+                file_status: row.get(16)?,
+                storage_mode: row.get(17)?,
+                file_size_bytes: row.get(18)?,
+                original_file_name: row.get(19)?,
+                created_at: row.get(20)?,
+                last_read_page: row.get(21)?,
             }),
             None => None,
         };
         let decoration = match row.get::<_, Option<i64>>(7)? {
             Some(id) => Some(DecorationSummary {
                 id,
-                catalog_id: row.get(23)?,
-                name: row.get(24)?,
-                asset_key: row.get(25)?,
+                catalog_id: row.get(22)?,
+                name: row.get(23)?,
+                asset_key: row.get(24)?,
             }),
             None => None,
         };
@@ -226,6 +224,17 @@ fn items_beyond(conn: &Connection, shelf_id: i64, capacity: i64) -> AppResult<Ve
     Ok(items)
 }
 
+/// Gives every shelf the number of slots that fits across the window. A shelf never shrinks below
+/// the last slot in use, so nothing on it is displaced on a narrower screen.
+pub fn fit(conn: &Connection, capacity: i64) -> AppResult<()> {
+    conn.execute(
+        "UPDATE shelves SET capacity = MAX(?1, COALESCE(
+             (SELECT MAX(start_slot + span_slots - 1) FROM shelf_items WHERE shelf_id = shelves.id), 0))",
+        [capacity.clamp(MIN_CAPACITY, MAX_CAPACITY)],
+    )?;
+    Ok(())
+}
+
 /// `ids` must be every shelf id exactly once, in the new display order.
 pub fn reorder(conn: &mut Connection, ids: &[i64]) -> AppResult<()> {
     let tx = conn.transaction()?;
@@ -293,7 +302,7 @@ mod tests {
         let shelves = list(&conn).unwrap();
 
         assert_eq!(names(&shelves), ["Shelf 1", "Shelf 2", "Shelf 3", "Shelf 4"]);
-        assert!(shelves.iter().all(|s| s.capacity == 24 && s.items.is_empty()));
+        assert!(shelves.iter().all(|s| s.capacity == 42 && s.items.is_empty()));
         assert_eq!(shelves.iter().map(|s| s.sort_order).collect::<Vec<_>>(), [1, 2, 3, 4]);
     }
 
@@ -343,7 +352,7 @@ mod tests {
     #[test]
     fn create_rejects_bad_input() {
         let conn = open_in_memory().unwrap();
-        for (name, capacity) in [("", 10), ("   ", 10), ("ok", 0), ("ok", 61), (&"x".repeat(101), 10)] {
+        for (name, capacity) in [("", 10), ("   ", 10), ("ok", 0), ("ok", 101), (&"x".repeat(101), 10)] {
             let err = create(&conn, name, capacity).unwrap_err();
             assert!(matches!(err, AppError::Validation(_)), "{name:?} {capacity}");
         }
@@ -381,7 +390,7 @@ mod tests {
         assert_eq!(blocking[0].title.as_deref(), Some("Beta"));
         assert_eq!((blocking[0].start, blocking[0].span), (13, 3));
 
-        assert_eq!(list(&conn).unwrap()[0].capacity, 24);
+        assert_eq!(list(&conn).unwrap()[0].capacity, 42);
         update(&conn, 1, "Shelf 1", 15).unwrap();
     }
 
@@ -451,5 +460,19 @@ mod tests {
             delete(&mut conn, id).unwrap();
         }
         assert!(list(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn fitting_sets_every_shelf_but_keeps_items_on_it() {
+        let conn = open_in_memory().unwrap();
+        let a = add_book(&conn, "a");
+        place(&conn, 1, a, 30, 2).unwrap();
+
+        fit(&conn, 20).unwrap();
+        let capacities: Vec<i64> = list(&conn).unwrap().iter().map(|s| s.capacity).collect();
+        assert_eq!(capacities, [31, 20, 20, 20]);
+
+        fit(&conn, 500).unwrap();
+        assert!(list(&conn).unwrap().iter().all(|s| s.capacity == MAX_CAPACITY));
     }
 }

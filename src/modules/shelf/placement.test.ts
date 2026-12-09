@@ -6,8 +6,6 @@ import {
   canPlace,
   firstFit,
   planSwap,
-  type BookSize,
-  type Orientation,
   type Placed,
   type ShelfLayout,
   type Slot,
@@ -24,7 +22,7 @@ interface SwapCase {
 
 describe("bookSpan", () => {
   it.each(cases.bookSpan)("$name", (c) => {
-    expect(bookSpan(c.size as BookSize, c.orientation as Orientation, c.pages)).toBe(c.expect);
+    expect(bookSpan(c.pages)).toBe(c.expect);
   });
 });
 

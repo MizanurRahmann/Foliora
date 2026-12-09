@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { IoArrowDown, IoArrowUp, IoTrashOutline } from "react-icons/io5";
 
 import type { AppError } from "../../../../api/error";
-import { MAX_SHELF_CAPACITY, MIN_SHELF_CAPACITY } from "../../constants";
 import type { ActionResult } from "../../hooks/useShelves";
 import type { ShelfData } from "../../types";
 import ErrorNotice from "./ErrorNotice";
@@ -11,23 +10,21 @@ interface ShelfRowProps {
   shelf: ShelfData;
   isFirst: boolean;
   isLast: boolean;
-  onSave: (name: string, capacity: number) => ActionResult;
+  onSave: (name: string) => ActionResult;
   onMove: (delta: -1 | 1) => void;
   onDelete: () => ActionResult;
 }
 
 function ShelfRow({ shelf, isFirst, isLast, onSave, onMove, onDelete }: ShelfRowProps) {
   const [name, setName] = useState(shelf.name);
-  const [capacity, setCapacity] = useState(String(shelf.capacity));
   const [error, setError] = useState<AppError | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setName(shelf.name);
-    setCapacity(String(shelf.capacity));
-  }, [shelf.name, shelf.capacity]);
+  }, [shelf.name]);
 
-  const isDirty = name.trim() !== shelf.name || Number(capacity) !== shelf.capacity;
+  const isDirty = name.trim() !== shelf.name;
   const itemCount = shelf.items.length;
 
   const run = async (action: () => ActionResult) => {
@@ -38,7 +35,7 @@ function ShelfRow({ shelf, isFirst, isLast, onSave, onMove, onDelete }: ShelfRow
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    void run(() => onSave(name, Number(capacity)));
+    void run(() => onSave(name));
   };
 
   return (
@@ -51,17 +48,6 @@ function ShelfRow({ shelf, isFirst, isLast, onSave, onMove, onDelete }: ShelfRow
             maxLength={100}
             onChange={(event) => setName(event.target.value)}
             aria-label={`Name of ${shelf.name}`}
-          />
-        </label>
-        <label>
-          <span>Spaces</span>
-          <input
-            type="number"
-            min={MIN_SHELF_CAPACITY}
-            max={MAX_SHELF_CAPACITY}
-            value={capacity}
-            onChange={(event) => setCapacity(event.target.value)}
-            aria-label={`Capacity of ${shelf.name}`}
           />
         </label>
         <button type="submit" className="btn_primary" disabled={!isDirty || busy}>

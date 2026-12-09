@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
 use crate::files::{self, PdfInfo};
-use crate::placement::{BookSize, Orientation, ShelfLayout, Slot, book_span, can_place, first_fit};
+use crate::placement::{BookSize, ShelfLayout, Slot, book_span, can_place, first_fit};
 use crate::shelves;
 
 const MAX_TEXT_CHARS: usize = 200;
@@ -57,7 +57,6 @@ pub struct BookFields {
     pub title: String,
     pub author: Option<String>,
     pub book_size: BookSize,
-    pub orientation: Orientation,
     pub cover_style: CoverStyle,
     pub primary_color: String,
     pub secondary_color: String,
@@ -102,8 +101,8 @@ fn validate(fields: &BookFields) -> AppResult<(String, Option<String>)> {
     Ok((title.to_owned(), author.map(str::to_owned)))
 }
 
-fn span_for(size: BookSize, orientation: Orientation, page_count: i64) -> i64 {
-    book_span(size, orientation, u32::try_from(page_count).unwrap_or(u32::MAX))
+fn span_for(page_count: i64) -> i64 {
+    book_span(u32::try_from(page_count).unwrap_or(u32::MAX))
 }
 
 fn shelf_layout(conn: &Connection, shelf_id: i64) -> AppResult<ShelfLayout> {
@@ -133,8 +132,7 @@ pub fn add(conn: &mut Connection, books_dir: &Path, request: &AddBookRequest) ->
     let source = PathBuf::from(&request.source_path);
     let info = files::inspect(&source)?;
 
-    let fields = &request.fields;
-    let span = span_for(fields.book_size, fields.orientation, i64::from(info.page_count));
+    let span = span_for(i64::from(info.page_count));
     let slot = find_slot(conn, span)?;
 
     let stored_path = match request.storage_mode {
@@ -164,9 +162,9 @@ fn insert(
     let tx = conn.transaction()?;
     tx.execute(
         "INSERT INTO books (title, author, page_count, file_size_bytes, file_path, original_file_name,
-                            file_hash, storage_mode, book_size, orientation, cover_style,
+                            file_hash, storage_mode, book_size, cover_style,
                             primary_color, secondary_color)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             title,
             author,
@@ -177,7 +175,6 @@ fn insert(
             info.hash,
             request.storage_mode.as_str(),
             fields.book_size.as_str(),
-            fields.orientation.as_str(),
             fields.cover_style.as_str(),
             fields.primary_color,
             fields.secondary_color,
@@ -196,9 +193,6 @@ fn insert(
 struct Current {
     storage_mode: String,
     file_hash: String,
-    page_count: i64,
-    book_size: BookSize,
-    orientation: Orientation,
     item_id: i64,
     shelf_id: i64,
     start: i64,
@@ -208,7 +202,7 @@ struct Current {
 fn current(conn: &Connection, id: i64) -> AppResult<Current> {
     let row = conn
         .query_row(
-            "SELECT b.storage_mode, b.file_hash, b.page_count, b.book_size, b.orientation,
+            "SELECT b.storage_mode, b.file_hash,
                     si.id, si.shelf_id, si.start_slot, si.span_slots
              FROM books b JOIN shelf_items si ON si.book_id = b.id
              WHERE b.id = ?1",
@@ -218,31 +212,22 @@ fn current(conn: &Connection, id: i64) -> AppResult<Current> {
                     r.get::<_, String>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, i64>(2)?,
-                    r.get::<_, String>(3)?,
-                    r.get::<_, String>(4)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, i64>(4)?,
                     r.get::<_, i64>(5)?,
-                    r.get::<_, i64>(6)?,
-                    r.get::<_, i64>(7)?,
-                    r.get::<_, i64>(8)?,
                 ))
             },
         )
         .optional()?
         .ok_or(AppError::NotFound("Book"))?;
 
-    let book_size = BookSize::parse(&row.3).ok_or_else(|| AppError::Database("unknown book size".into()))?;
-    let orientation =
-        Orientation::parse(&row.4).ok_or_else(|| AppError::Database("unknown orientation".into()))?;
     Ok(Current {
         storage_mode: row.0,
         file_hash: row.1,
-        page_count: row.2,
-        book_size,
-        orientation,
-        item_id: row.5,
-        shelf_id: row.6,
-        start: row.7,
-        span: row.8,
+        item_id: row.2,
+        shelf_id: row.3,
+        start: row.4,
+        span: row.5,
     })
 }
 
@@ -259,33 +244,26 @@ fn ensure_fits_in_place(conn: &Connection, book: &Current, new_span: i64) -> App
     }
 }
 
-/// Edits a book. Its position never changes; the edit is refused if its new size does not fit there.
+/// Edits a book. Its place on the shelf is untouched: only the page count decides its width.
 pub fn update(conn: &mut Connection, id: i64, fields: &BookFields) -> AppResult<()> {
     let (title, author) = validate(fields)?;
-    let book = current(conn, id)?;
-    let new_span = span_for(fields.book_size, fields.orientation, book.page_count);
-    ensure_fits_in_place(conn, &book, new_span)?;
+    // Fails early for a book that does not exist.
+    current(conn, id)?;
 
-    let tx = conn.transaction()?;
-    tx.execute(
-        "UPDATE books SET title = ?1, author = ?2, book_size = ?3, orientation = ?4, cover_style = ?5,
-                          primary_color = ?6, secondary_color = ?7
-         WHERE id = ?8",
+    conn.execute(
+        "UPDATE books SET title = ?1, author = ?2, book_size = ?3, cover_style = ?4,
+                          primary_color = ?5, secondary_color = ?6
+         WHERE id = ?7",
         params![
             title,
             author,
             fields.book_size.as_str(),
-            fields.orientation.as_str(),
             fields.cover_style.as_str(),
             fields.primary_color,
             fields.secondary_color,
             id
         ],
     )?;
-    if new_span != book.span {
-        tx.execute("UPDATE shelf_items SET span_slots = ?1 WHERE id = ?2", params![new_span, book.item_id])?;
-    }
-    tx.commit()?;
     Ok(())
 }
 
@@ -351,7 +329,7 @@ pub fn relink(
         return Err(AppError::FileChanged);
     }
 
-    let new_span = span_for(book.book_size, book.orientation, i64::from(info.page_count));
+    let new_span = span_for(i64::from(info.page_count));
     if changed {
         ensure_fits_in_place(conn, &book, new_span)?;
     }
@@ -394,7 +372,6 @@ mod tests {
             title: title.into(),
             author: Some("Someone".into()),
             book_size: BookSize::B5,
-            orientation: Orientation::Vertical,
             cover_style: CoverStyle::BottomBand,
             primary_color: "#112233".into(),
             secondary_color: "#aabbcc".into(),
@@ -492,15 +469,13 @@ mod tests {
     }
 
     #[test]
-    fn span_follows_orientation_size_and_pages() {
+    fn a_book_over_300_pages_takes_two_slots() {
         let mut f = fixture();
-        let path = f.pdf("wide.pdf", 10);
-        let mut req = request(&path, StorageMode::Link, "Wide");
-        req.fields.orientation = Orientation::Horizontal;
-        req.fields.book_size = BookSize::A5;
-        let id = add(&mut f.conn, &f.books_dir, &req).unwrap();
+        let thick = f.pdf("thick.pdf", 301);
+        let id = add(&mut f.conn, &f.books_dir, &request(&thick, StorageMode::Link, "Thick")).unwrap();
+        let thin = f.add("thin.pdf", StorageMode::Link);
 
-        assert_eq!(f.items(), [(id, 1, 4)]);
+        assert_eq!(f.items(), [(id, 1, 2), (thin, 3, 1)]);
     }
 
     #[test]
@@ -593,45 +568,6 @@ mod tests {
             .unwrap();
         assert_eq!(row, ("New title".into(), None, "DOUBLE_STRIPE".into(), "#000000".into()));
         assert_eq!(f.items(), [(id, 1, 1)]);
-    }
-
-    #[test]
-    fn update_that_grows_the_book_into_free_space_resizes_its_slot() {
-        let mut f = fixture();
-        let id = f.add("a.pdf", StorageMode::Link);
-
-        let mut edit = fields("a");
-        edit.orientation = Orientation::Horizontal;
-        update(&mut f.conn, id, &edit).unwrap();
-
-        assert_eq!(f.items(), [(id, 1, 5)]);
-    }
-
-    #[test]
-    fn update_that_would_overlap_a_neighbour_is_rejected_and_changes_nothing() {
-        let mut f = fixture();
-        let a = f.add("a.pdf", StorageMode::Link);
-        let b = f.add("b.pdf", StorageMode::Link);
-
-        let mut edit = fields("Changed");
-        edit.orientation = Orientation::Horizontal;
-        let err = update(&mut f.conn, a, &edit).unwrap_err();
-
-        assert!(matches!(err, AppError::NoSpaceAtPosition));
-        assert_eq!(f.items(), [(a, 1, 1), (b, 2, 1)]);
-        let title: String = f.conn.query_row("SELECT title FROM books WHERE id = ?1", [a], |r| r.get(0)).unwrap();
-        assert_eq!(title, "a.pdf");
-    }
-
-    #[test]
-    fn update_that_would_pass_the_shelf_end_is_rejected() {
-        let mut f = fixture();
-        f.conn.execute_batch("UPDATE shelves SET capacity = 3 WHERE id = 1").unwrap();
-        let (_, _, c) = (f.add("a.pdf", StorageMode::Link), f.add("b.pdf", StorageMode::Link), f.add("c.pdf", StorageMode::Link));
-
-        let mut edit = fields("c");
-        edit.orientation = Orientation::Horizontal;
-        assert!(matches!(update(&mut f.conn, c, &edit).unwrap_err(), AppError::NoSpaceAtPosition));
     }
 
     #[test]
@@ -752,20 +688,20 @@ mod tests {
     fn relinking_a_longer_file_can_change_the_span_or_be_refused() {
         let mut f = fixture();
         let id = f.add("a.pdf", StorageMode::Link);
-        let thick = make_pdf(f.dir.path(), "thick.pdf", 900, None, None);
+        let thick = make_pdf(f.dir.path(), "thick.pdf", 400, None, None);
         let info = files::inspect(&thick).unwrap();
 
         relink(&mut f.conn, id, &thick, &info, true).unwrap();
         assert_eq!(f.items(), [(id, 1, 2)]);
 
         let id2 = f.add("b.pdf", StorageMode::Link);
-        let thick2 = make_pdf(f.dir.path(), "thick2.pdf", 950, None, None);
+        let thick2 = make_pdf(f.dir.path(), "thick2.pdf", 450, None, None);
         let info2 = files::inspect(&thick2).unwrap();
-        f.conn.execute("UPDATE shelf_items SET start_slot = 24 WHERE book_id = ?1", [id2]).unwrap();
+        f.conn.execute("UPDATE shelf_items SET start_slot = 42 WHERE book_id = ?1", [id2]).unwrap();
 
         let err = relink(&mut f.conn, id2, &thick2, &info2, true).unwrap_err();
         assert!(matches!(err, AppError::NoSpaceAtPosition));
-        assert_eq!(f.items()[1], (id2, 24, 1));
+        assert_eq!(f.items()[1], (id2, 42, 1));
     }
 
     #[test]

@@ -2,7 +2,6 @@
 // Slots are 1-based and an item covers `start .. start + span - 1`.
 
 export type BookSize = "A5" | "B5";
-export type Orientation = "VERTICAL" | "HORIZONTAL";
 
 export interface Placed {
   id: number;
@@ -26,12 +25,11 @@ export interface SwapPlan {
   b: Slot;
 }
 
-// Vertical books over this many pages need two slots.
-const THICK_BOOK_PAGES = 800;
+// Books over this many pages are thicker and take two slots.
+const THICK_BOOK_PAGES = 300;
 
-export function bookSpan(size: BookSize, orientation: Orientation, pages: number): number {
-  if (orientation === "VERTICAL") return pages > THICK_BOOK_PAGES ? 2 : 1;
-  return size === "A5" ? 4 : 5;
+export function bookSpan(pages: number): number {
+  return pages > THICK_BOOK_PAGES ? 2 : 1;
 }
 
 function overlaps(aStart: number, aSpan: number, bStart: number, bSpan: number): boolean {

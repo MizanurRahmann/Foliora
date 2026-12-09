@@ -150,16 +150,6 @@ function SettingsView({ onLibraryReplaced }: SettingsViewProps) {
             </select>
           </label>
           <label>
-            Orientation
-            <select
-              value={settings.defaultOrientation}
-              onChange={(e) => void change("default_orientation", e.target.value)}
-            >
-              <option value="VERTICAL">Standing</option>
-              <option value="HORIZONTAL">Lying down</option>
-            </select>
-          </label>
-          <label>
             Storage
             <select
               value={settings.defaultStorageMode}

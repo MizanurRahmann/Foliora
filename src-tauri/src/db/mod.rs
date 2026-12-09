@@ -6,6 +6,8 @@ use serde::Serialize;
 
 use crate::error::{AppError, AppResult};
 
+mod reshelve;
+
 pub struct Db(pub Mutex<Connection>);
 
 // Each entry is applied in its own transaction; `user_version` equals the number of applied entries.
@@ -13,9 +15,13 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0001_init.sql"),
     include_str!("../../migrations/0002_decorations.sql"),
     include_str!("../../migrations/0003_top_band_cover.sql"),
+    include_str!("../../migrations/0004_narrow_slots.sql"),
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
+
+/// The migration after which shelved items must be re-measured.
+const RESHELVE_AFTER: usize = 4;
 
 const PRAGMAS: &str = "
     PRAGMA foreign_keys = ON;
@@ -63,6 +69,9 @@ pub fn migrate(conn: &mut Connection, path: Option<&Path>) -> AppResult<()> {
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(current as usize) {
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
+        if index + 1 == RESHELVE_AFTER {
+            reshelve::run(&tx)?;
+        }
         // `PRAGMA user_version = N` takes no bound parameters; N is a trusted index.
         tx.execute_batch(&format!("PRAGMA user_version = {}", index + 1))?;
         tx.commit()?;

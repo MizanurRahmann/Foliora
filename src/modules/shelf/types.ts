@@ -1,4 +1,4 @@
-import type { BookSize, Orientation } from "./placement";
+import type { BookSize } from "./placement";
 
 export type CoverStyle = "BOTTOM_BAND" | "CENTER_LABEL" | "TOP_BAND" | "DOUBLE_STRIPE";
 export type StorageMode = "COPY" | "LINK";
@@ -10,7 +10,6 @@ export interface BookSummary {
   author: string | null;
   pageCount: number;
   bookSize: BookSize;
-  orientation: Orientation;
   coverStyle: CoverStyle;
   primaryColor: string;
   secondaryColor: string;
@@ -62,7 +61,6 @@ export interface BookFields {
   title: string;
   author: string | null;
   bookSize: BookSize;
-  orientation: Orientation;
   coverStyle: CoverStyle;
   primaryColor: string;
   secondaryColor: string;

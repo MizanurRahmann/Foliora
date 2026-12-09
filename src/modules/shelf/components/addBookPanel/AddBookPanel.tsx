@@ -38,10 +38,7 @@ function AddBookPanel({ isOpen, onClose, onAddBook }: AddBookPanelProps) {
   const latestRead = useRef(0);
 
   const blank = () =>
-    newBookForm(
-      { title: null, fileName: "" },
-      { bookSize: settings.defaultBookSize, orientation: settings.defaultOrientation },
-    );
+    newBookForm({ title: null, fileName: "" }, { bookSize: settings.defaultBookSize });
   const form = edited ?? blank();
   const copy = copyChoice ?? settings.defaultStorageMode === "COPY";
 

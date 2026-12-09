@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BookSummary, ShelfData } from "../types";
 import { formatBytes } from "./format";
 import { describePlacement, findBook } from "./library";
-import { formFromBook, formSpan, formToFields, isFormValid, newBookForm } from "./bookForm";
+import { formFromBook, formToFields, isFormValid, newBookForm } from "./bookForm";
 
 const book = (id: number, overrides: Partial<BookSummary> = {}): BookSummary => ({
   id,
@@ -11,7 +11,6 @@ const book = (id: number, overrides: Partial<BookSummary> = {}): BookSummary => 
   author: null,
   pageCount: 100,
   bookSize: "B5",
-  orientation: "VERTICAL",
   coverStyle: "BOTTOM_BAND",
   primaryColor: "#112233",
   secondaryColor: "#aabbcc",
@@ -48,16 +47,14 @@ describe("book form", () => {
     expect(newBookForm({ title: "Real", fileName: "x.pdf" }).title).toBe("Real");
   });
 
-  it("starts from the user's default size and orientation", () => {
-    const form = newBookForm({ title: "T", fileName: "t.pdf" }, { bookSize: "A5", orientation: "HORIZONTAL" });
-    expect([form.bookSize, form.orientation]).toEqual(["A5", "HORIZONTAL"]);
-    const plain = newBookForm({ title: "T", fileName: "t.pdf" });
-    expect([plain.bookSize, plain.orientation]).toEqual(["B5", "VERTICAL"]);
+  it("starts from the user's default size", () => {
+    expect(newBookForm({ title: "T", fileName: "t.pdf" }, { bookSize: "A5" }).bookSize).toBe("A5");
+    expect(newBookForm({ title: "T", fileName: "t.pdf" }).bookSize).toBe("B5");
   });
 
   it("starts with the spec defaults", () => {
     const form = newBookForm({ title: "T", fileName: "t.pdf" });
-    expect([form.bookSize, form.orientation, form.coverStyle]).toEqual(["B5", "VERTICAL", "BOTTOM_BAND"]);
+    expect([form.bookSize, form.coverStyle]).toEqual(["B5", "BOTTOM_BAND"]);
   });
 
   it("trims text and turns a blank author into null", () => {
@@ -67,21 +64,14 @@ describe("book form", () => {
   });
 
   it("round-trips an existing book", () => {
-    const form = formFromBook(book(1, { author: "Ann", orientation: "HORIZONTAL" }));
-    expect(formToFields(form)).toMatchObject({ title: "Book 1", author: "Ann", orientation: "HORIZONTAL" });
+    const form = formFromBook(book(1, { author: "Ann", bookSize: "A5" }));
+    expect(formToFields(form)).toMatchObject({ title: "Book 1", author: "Ann", bookSize: "A5" });
   });
 
   it("needs a title", () => {
     const form = newBookForm({ title: "T", fileName: "t.pdf" });
     expect(isFormValid(form)).toBe(true);
     expect(isFormValid({ ...form, title: "  " })).toBe(false);
-  });
-
-  it("computes the span from size, orientation and pages", () => {
-    const form = newBookForm({ title: "T", fileName: "t.pdf" });
-    expect(formSpan(form, 300)).toBe(1);
-    expect(formSpan(form, 900)).toBe(2);
-    expect(formSpan({ ...form, orientation: "HORIZONTAL", bookSize: "A5" }, 10)).toBe(4);
   });
 });
 

@@ -1,13 +1,11 @@
 {
   "bookSpan": [
-    { "name": "vertical B5, thin", "size": "B5", "orientation": "VERTICAL", "pages": 1, "expect": 1 },
-    { "name": "vertical B5, typical", "size": "B5", "orientation": "VERTICAL", "pages": 300, "expect": 1 },
-    { "name": "vertical A5, at the 800-page limit", "size": "A5", "orientation": "VERTICAL", "pages": 800, "expect": 1 },
-    { "name": "vertical B5, just over the limit", "size": "B5", "orientation": "VERTICAL", "pages": 801, "expect": 2 },
-    { "name": "vertical A5, very thick", "size": "A5", "orientation": "VERTICAL", "pages": 1500, "expect": 2 },
-    { "name": "horizontal A5", "size": "A5", "orientation": "HORIZONTAL", "pages": 10, "expect": 4 },
-    { "name": "horizontal B5", "size": "B5", "orientation": "HORIZONTAL", "pages": 10, "expect": 5 },
-    { "name": "horizontal B5 ignores page count", "size": "B5", "orientation": "HORIZONTAL", "pages": 2000, "expect": 5 }
+    { "name": "one page", "pages": 1, "expect": 1 },
+    { "name": "typical thin book", "pages": 200, "expect": 1 },
+    { "name": "at the 300-page limit", "pages": 300, "expect": 1 },
+    { "name": "just over the limit", "pages": 301, "expect": 2 },
+    { "name": "600 pages", "pages": 600, "expect": 2 },
+    { "name": "very thick", "pages": 1500, "expect": 2 }
   ],
 
   "canPlace": [

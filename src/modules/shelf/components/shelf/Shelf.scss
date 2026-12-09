@@ -1,5 +1,5 @@
 .shelf {
-    --slot-width: 3.5rem;
+    --slot-width: 2.5rem;
 
     width: 100%;
     height: 15rem;
@@ -18,6 +18,11 @@
         z-index: 1;
         align-self: end;
 
+        // Keeps the tooltip over any taller neighbour.
+        &:hover {
+            z-index: 2;
+        }
+
         // While it is dragged, the empty slots under it must receive the drop.
         &--dragged {
             pointer-events: none;
@@ -32,5 +37,67 @@
             outline: 3px solid rgba(179, 38, 30, 0.85);
             outline-offset: -3px;
         }
+    }
+}
+
+// A book's resting place: hovering it lifts the book and offers to open it.
+.shelf__book {
+    position: relative;
+
+    &--thick {
+        width: 3rem;
+    }
+
+    > .book {
+        transition: transform 0.15s ease-out;
+    }
+
+    // The label and its pointer, above the lifted book.
+    &::before,
+    &::after {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+
+    &::before {
+        content: "";
+        bottom: calc(100% + 0.4rem);
+        border: 0.3rem solid transparent;
+        border-bottom-width: 0;
+        border-top-color: var(--tooltip-bg);
+    }
+
+    &::after {
+        content: "Open";
+        bottom: calc(100% + 0.7rem);
+        padding: 0.2rem 0.4rem;
+        background: var(--tooltip-bg);
+        color: var(--tooltip-text);
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+}
+
+.shelf:not(.shelf--dragging) .shelf__book {
+    &:hover > .book,
+    > .book:focus-visible {
+        transform: translateY(-0.4rem);
+    }
+
+    &:hover::before,
+    &:hover::after,
+    &:has(> .book:focus-visible)::before,
+    &:has(> .book:focus-visible)::after {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shelf__book > .book {
+        transition: none;
     }
 }

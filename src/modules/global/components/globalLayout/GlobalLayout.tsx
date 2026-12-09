@@ -6,9 +6,7 @@ import AddBookPanel from "../../../shelf/components/addBookPanel/AddBookPanel";
 import type { MenuAnchor } from "../../../shelf/components/book/Book";
 import BookContextMenu from "../../../shelf/components/bookContextMenu/BookContextMenu";
 import BookProblemPanel, { type BookProblem } from "../../../shelf/components/bookPanels/BookProblemPanel";
-import BookInfoPanel from "../../../shelf/components/bookPanels/BookInfoPanel";
 import EditBookPanel from "../../../shelf/components/bookPanels/EditBookPanel";
-import MoveItemPanel from "../../../shelf/components/bookPanels/MoveItemPanel";
 import RemoveBookPanel from "../../../shelf/components/bookPanels/RemoveBookPanel";
 import ManageShelves from "../../../shelf/components/manageShelves/ManageShelves";
 import Shelf, { type DragInfo } from "../../../shelf/components/shelf/Shelf";
@@ -16,6 +14,7 @@ import ElementsPanel from "../../../decorations/components/ElementsPanel";
 import SettingsView from "../../../settings/SettingsView";
 import WelcomePage from "../../../welcome/WelcomePage";
 import Reader from "../../../reader/Reader";
+import { useFitShelves } from "../../../shelf/hooks/useFitShelves";
 import { useShelves } from "../../../shelf/hooks/useShelves";
 import type { AddBookRequest, BookSummary, CatalogEntry, ShelfData, ShelfItem } from "../../../shelf/types";
 import { describePlacement, findBook, slotLabel } from "../../../shelf/utils/library";
@@ -23,7 +22,7 @@ import { findItem, layoutsOf } from "../../../shelf/utils/moves";
 import { useActivePanel } from "../../hooks/useActivePanel";
 import SideMenu, { type View } from "../menu/SideMenu";
 
-type PanelId = "addBook" | "bookInfo" | "editBook" | "removeBook" | "moveItem" | "bookProblem" | "decorations";
+type PanelId = "addBook" | "editBook" | "removeBook" | "bookProblem" | "decorations";
 
 const NOTICE_MS = 5000;
 const MOVED_MS = 800;
@@ -58,6 +57,7 @@ function GlobalLayout() {
     loadError,
     reload,
     refresh,
+    fit,
     create,
     update,
     reorder,
@@ -71,13 +71,14 @@ function GlobalLayout() {
     addDecoration,
     removeDecoration,
   } = useShelves();
+  const bookshelfRef = useRef<HTMLDivElement>(null);
+  useFitShelves(bookshelfRef, shelves, fit);
   const { activePanel, openPanel, closePanel } = useActivePanel<PanelId>();
 
   // Kept after a panel closes so its content does not vanish mid-animation.
   const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
-  // The shelf item whose context menu is open: a book or a decoration.
+  // The decoration whose context menu is open.
   const [menu, setMenu] = useState<{ item: ShelfItem; anchor: MenuAnchor } | null>(null);
-  const [movingItemId, setMovingItemId] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const menuOpenerRef = useRef<HTMLElement | null>(null);
   const [drag, setDrag] = useState<DragInfo | null>(null);
@@ -111,16 +112,6 @@ function GlobalLayout() {
   const openItemMenu = (item: ShelfItem, anchor: MenuAnchor) => {
     menuOpenerRef.current = document.activeElement as HTMLElement | null;
     setMenu({ item, anchor });
-  };
-
-  const openBookMenu = (book: BookSummary, anchor: MenuAnchor) => {
-    const found = findBook(shelves, book.id);
-    if (found) openItemMenu(found.item, anchor);
-  };
-
-  const openMovePanel = (item: ShelfItem) => {
-    setMovingItemId(item.id);
-    openPanel("moveItem");
   };
 
   const closeBookMenu = () => {
@@ -205,22 +196,10 @@ function GlobalLayout() {
     else setNotice({ bookId: null, text: `Removed ${item.decoration.name}` });
   };
 
-  // Books can be read about, edited and removed with a confirmation; decorations just move or go.
-  const menuItems = (item: ShelfItem) => {
-    const { book } = item;
-    if (!book) {
-      return [
-        { label: "Move to\u2026", onSelect: () => openMovePanel(item) },
-        { label: "Remove", danger: true, onSelect: () => void handleRemoveDecoration(item) },
-      ];
-    }
-    return [
-      { label: "View details", onSelect: () => openBookPanel(book, "bookInfo") },
-      { label: "Move to\u2026", onSelect: () => openMovePanel(item) },
-      { label: "Edit", onSelect: () => openBookPanel(book, "editBook") },
-      { label: "Remove", danger: true, onSelect: () => openBookPanel(book, "removeBook") },
-    ];
-  };
+  // Only decorations have a context menu; right-clicking a book opens its edit form.
+  const menuItems = (item: ShelfItem) => [
+    { label: "Remove", danger: true, onSelect: () => void handleRemoveDecoration(item) },
+  ];
 
   const handleAddBook = async (request: AddBookRequest) => {
     const outcome = await addBook(request);
@@ -279,7 +258,7 @@ function GlobalLayout() {
         drag={drag}
         highlightedBookId={notice?.bookId ?? null}
         movedItemId={movedItemId}
-        onOpenBookMenu={openBookMenu}
+        onEditBook={(book) => openBookPanel(book, "editBook")}
         onOpenDecorationMenu={openItemMenu}
         onOpenBook={openReader}
         onDragStart={setDrag}
@@ -311,7 +290,7 @@ function GlobalLayout() {
       </nav>
 
       <div className="global-layout__inner">
-        <div className="global-layout__bookshelf">{renderContent()}</div>
+        <div ref={bookshelfRef} className="global-layout__bookshelf">{renderContent()}</div>
       </div>
 
       {notice && (
@@ -333,25 +312,12 @@ function GlobalLayout() {
       )}
 
       <AddBookPanel isOpen={activePanel === "addBook"} onClose={closePanel} onAddBook={handleAddBook} />
-      <BookInfoPanel
-        isOpen={activePanel === "bookInfo"}
-        book={selectedBook}
-        onClose={closePanel}
-        onRelink={relinkBook}
-      />
       <EditBookPanel
         isOpen={activePanel === "editBook"}
         book={selectedBook}
         onClose={closePanel}
         onSave={editBook}
-      />
-      <MoveItemPanel
-        isOpen={activePanel === "moveItem"}
-        itemId={movingItemId}
-        shelves={shelves}
-        onClose={closePanel}
-        onMove={handleMove}
-        onSwap={handleSwap}
+        onDelete={(book) => openBookPanel(book, "removeBook")}
       />
       <ElementsPanel
         isOpen={activePanel === "decorations"}

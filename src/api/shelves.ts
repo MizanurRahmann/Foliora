@@ -16,6 +16,8 @@ export const createShelf = (name: string, capacity: number) =>
 export const updateShelf = (id: number, name: string, capacity: number) =>
   call<ShelfData[]>("update_shelf", { id, name, capacity });
 
+export const fitShelves = (capacity: number) => call<ShelfData[]>("fit_shelves", { capacity });
+
 export const reorderShelves = (ids: number[]) => call<ShelfData[]>("reorder_shelves", { ids });
 
 export const deleteShelf = (id: number) => call<ShelfData[]>("delete_shelf", { id });

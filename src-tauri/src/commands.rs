@@ -67,6 +67,14 @@ pub fn update_shelf(db: State<Db>, id: i64, name: String, capacity: i64) -> AppR
 }
 
 #[tauri::command]
+pub fn fit_shelves(db: State<Db>, capacity: i64) -> AppResult<Vec<Shelf>> {
+    with_conn(&db, |conn| {
+        shelves::fit(conn, capacity)?;
+        shelves::list(conn)
+    })
+}
+
+#[tauri::command]
 pub fn reorder_shelves(db: State<Db>, ids: Vec<i64>) -> AppResult<Vec<Shelf>> {
     with_conn(&db, |conn| {
         shelves::reorder(conn, &ids)?;

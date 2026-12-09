@@ -23,7 +23,7 @@ interface ShelfProps {
   highlightedBookId?: number | null;
   // The shelf item that has just moved, for a short settle animation.
   movedItemId?: number | null;
-  onOpenBookMenu?: (book: BookSummary, anchor: MenuAnchor) => void;
+  onEditBook?: (book: BookSummary) => void;
   onOpenDecorationMenu?: (item: ShelfItem, anchor: MenuAnchor) => void;
   onOpenBook?: (book: BookSummary, element: HTMLElement) => void;
   onDragStart?: (info: DragInfo) => void;
@@ -40,7 +40,7 @@ function Shelf({
   drag = null,
   highlightedBookId = null,
   movedItemId = null,
-  onOpenBookMenu,
+  onEditBook,
   onOpenDecorationMenu,
   onOpenBook,
   onDragStart,
@@ -113,7 +113,7 @@ function Shelf({
 
   return (
     <div
-      className="shelf"
+      className={`shelf${drag ? " shelf--dragging" : ""}`}
       style={styles}
       role="group"
       aria-label={shelf.name}
@@ -153,18 +153,21 @@ function Shelf({
             onDrop={isDragged ? undefined : (event) => handleItemDrop(item, event)}
           >
             {item.book ? (
-              <Book
-                book={item.book}
-                itemId={item.id}
-                span={item.span}
-                isNew={item.book.id === highlightedBookId}
-                isMoved={item.id === movedItemId}
-                isDragging={isDragged}
-                onOpenMenu={onOpenBookMenu}
-                onOpen={onOpenBook}
-                onDragStart={(info) => onDragStart?.({ ...info, isBook: true })}
-                onDragEnd={endDrag}
-              />
+              // Stays put while the book lifts, so the pointer cannot slip off it and flicker.
+              <div className={`shelf__book${item.span > 1 ? " shelf__book--thick" : ""}`}>
+                <Book
+                  book={item.book}
+                  itemId={item.id}
+                  span={item.span}
+                  isNew={item.book.id === highlightedBookId}
+                  isMoved={item.id === movedItemId}
+                  isDragging={isDragged}
+                  onEdit={onEditBook}
+                  onOpen={onOpenBook}
+                  onDragStart={(info) => onDragStart?.({ ...info, isBook: true })}
+                  onDragEnd={endDrag}
+                />
+              </div>
             ) : (
               <Decoration
                 item={item}
