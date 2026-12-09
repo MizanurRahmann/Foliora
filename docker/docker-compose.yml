@@ -1,5 +1,6 @@
 # Linux host: run `xhost +local:docker` once per login so the container can open a window.
 #
+#   make                                 Build and start the Tauri app (see the Makefile)
 #   docker compose up                    Tauri app in watch mode (Vite HMR + Rust rebuild on change)
 #   docker compose --profile web up web  Frontend only, in a browser at http://localhost:1420
 #   docker compose run --rm bundle       Build the .deb into ./release
@@ -26,6 +27,19 @@ services:
       - app-data:/home/node/.local/share/com.mizanur.foliora
       - /tmp/.X11-unix:/tmp/.X11-unix
       - ${HOME}:/home/node/host:ro
+
+  # One-off jobs (make build / migration / seed): same image and data as the app, but no window.
+  tools:
+    <<: *tauri
+    profiles: ["tools"]
+    volumes:
+      - ..:/app
+      - node_modules:/app/node_modules
+      - cargo-registry:/home/node/.cargo/registry
+      - cargo-git:/home/node/.cargo/git
+      - rust-target:/home/node/target
+      - pnpm-store:/home/node/.pnpm-store
+      - app-data:/home/node/.local/share/com.mizanur.foliora
 
   web:
     profiles: ["web"]

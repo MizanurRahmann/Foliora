@@ -1,5 +1,6 @@
 mod backup;
 mod books;
+mod cli;
 mod commands;
 mod db;
 mod decorations;
@@ -13,6 +14,8 @@ mod shelves;
 mod window;
 #[cfg(test)]
 mod testutil;
+
+pub use cli::run_cli;
 
 use std::sync::Mutex;
 
