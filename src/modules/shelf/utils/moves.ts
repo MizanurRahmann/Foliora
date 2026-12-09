@@ -1,10 +1,5 @@
-import { canPlace, type ShelfLayout } from "../placement";
+import type { ShelfLayout } from "../placement";
 import type { ShelfData, ShelfItem } from "../types";
-
-export interface ShelfTargets {
-  shelf: ShelfData;
-  starts: number[];
-}
 
 export function layoutsOf(shelves: readonly ShelfData[]): ShelfLayout[] {
   return shelves.map((shelf) => ({
@@ -23,17 +18,4 @@ export function findItem(
     if (item) return { shelf, item };
   }
   return null;
-}
-
-// Every start slot where a new item of `span` slots would fit, per shelf.
-export function placeTargets(shelves: readonly ShelfData[], span: number): ShelfTargets[] {
-  const targets: ShelfTargets[] = [];
-  for (const shelf of shelves) {
-    const starts: number[] = [];
-    for (let start = 1; start + span - 1 <= shelf.capacity; start++) {
-      if (canPlace(shelf.capacity, shelf.items, span, start)) starts.push(start);
-    }
-    if (starts.length > 0) targets.push({ shelf, starts });
-  }
-  return targets;
 }

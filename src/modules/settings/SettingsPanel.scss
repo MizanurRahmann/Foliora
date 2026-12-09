@@ -1,0 +1,151 @@
+.settings-panel {
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  // Light, Dark and the backup buttons: outlined, with the chosen or main one darker.
+  &__choice {
+    padding: 0.8rem 1.1rem;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--text);
+    font-size: 0.9rem;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--heading);
+    }
+
+    &--on {
+      border-color: var(--heading);
+    }
+
+    &--solid {
+      border-color: var(--button);
+      background: var(--button);
+      color: var(--button-text);
+    }
+
+    &--danger {
+      border-color: var(--danger);
+      background: var(--danger);
+      color: #fff;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  &__status {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+
+    &--ok,
+    &--busy {
+      color: var(--text-soft);
+    }
+
+    &--error {
+      color: var(--error-text);
+    }
+  }
+
+  &__heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__add {
+    display: flex;
+    padding: 0.7rem;
+    border: none;
+    background: var(--button);
+    color: var(--button-text);
+    font-size: 1.1rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--border);
+    font-size: 0.9rem;
+
+    th,
+    td {
+      padding: 1.1rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-weight: 400;
+    }
+
+    th {
+      font-weight: 500;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  // The name reads as plain text until it is clicked.
+  &__name {
+    width: 100%;
+    margin: -0.3rem 0;
+    padding: 0.3rem 0.4rem;
+    margin-left: -0.4rem;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+
+    &:hover,
+    &:focus {
+      background: var(--surface);
+    }
+  }
+
+  &__actions-head {
+    text-align: right !important;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+
+    button {
+      display: flex;
+      padding: 0.3rem;
+      border: none;
+      background: none;
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+
+      &:disabled {
+        color: var(--border);
+        cursor: default;
+      }
+
+      &:hover:not(:disabled) {
+        color: var(--danger);
+      }
+    }
+
+    button:not(:last-child):hover:not(:disabled) {
+      color: var(--heading);
+    }
+  }
+}

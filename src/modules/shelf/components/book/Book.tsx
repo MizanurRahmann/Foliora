@@ -3,11 +3,6 @@ import "./Book.scss";
 
 import type { BookSummary } from "../../types";
 
-export interface MenuAnchor {
-  x: number;
-  y: number;
-}
-
 interface BookProps {
   book: BookSummary;
   itemId: number;
@@ -49,6 +44,7 @@ function Book({
     "book",
     `book--${book.coverStyle.toLowerCase().replace(/_/g, "-")}`,
     span > 1 && "book--thick",
+    book.bookSize === "A5" && "book--a5",
     isDragging && "book--dragging",
     isNew && "book--new",
     isMoved && "book--moved",

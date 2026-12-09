@@ -2,10 +2,11 @@ import { useState, type CSSProperties, type DragEvent } from "react";
 
 import "./Shelf.scss";
 
+import Tooltip from "../../../global/components/tooltip/Tooltip";
 import Decoration from "../../../decorations/components/Decoration";
 import { canPlace, planSwap, type ShelfLayout } from "../../placement";
 import type { BookSummary, ShelfData, ShelfItem } from "../../types";
-import Book, { type MenuAnchor } from "../book/Book";
+import Book from "../book/Book";
 import ShelfSpace from "../shelfSpace/ShelfSpace";
 
 // The item being dragged. `span` is how many slots it covers. Only books exchange places.
@@ -24,7 +25,7 @@ interface ShelfProps {
   // The shelf item that has just moved, for a short settle animation.
   movedItemId?: number | null;
   onEditBook?: (book: BookSummary) => void;
-  onOpenDecorationMenu?: (item: ShelfItem, anchor: MenuAnchor) => void;
+  onRemoveDecoration?: (item: ShelfItem) => void;
   onOpenBook?: (book: BookSummary, element: HTMLElement) => void;
   onDragStart?: (info: DragInfo) => void;
   onDragEnd?: () => void;
@@ -41,7 +42,7 @@ function Shelf({
   highlightedBookId = null,
   movedItemId = null,
   onEditBook,
-  onOpenDecorationMenu,
+  onRemoveDecoration,
   onOpenBook,
   onDragStart,
   onDragEnd,
@@ -154,7 +155,11 @@ function Shelf({
           >
             {item.book ? (
               // Stays put while the book lifts, so the pointer cannot slip off it and flicker.
-              <div className={`shelf__book${item.span > 1 ? " shelf__book--thick" : ""}`}>
+              <Tooltip
+                label="Open"
+                disabled={!!drag}
+                className={`shelf__book${item.span > 1 ? " shelf__book--thick" : ""}`}
+              >
                 <Book
                   book={item.book}
                   itemId={item.id}
@@ -167,13 +172,13 @@ function Shelf({
                   onDragStart={(info) => onDragStart?.({ ...info, isBook: true })}
                   onDragEnd={endDrag}
                 />
-              </div>
+              </Tooltip>
             ) : (
               <Decoration
                 item={item}
                 isMoved={item.id === movedItemId}
                 isDragging={isDragged}
-                onOpenMenu={onOpenDecorationMenu}
+                onRemove={onRemoveDecoration}
                 onDragStart={(info) => onDragStart?.({ ...info, isBook: false })}
                 onDragEnd={endDrag}
               />

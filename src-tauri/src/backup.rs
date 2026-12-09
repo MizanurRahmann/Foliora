@@ -349,7 +349,7 @@ mod tests {
         lib.conn
             .execute("UPDATE books SET last_read_page = 9 WHERE id = ?1", [linked_id])
             .unwrap();
-        decorations::add(&mut lib.conn, 1, Some(Slot { shelf_id: 2, start: 4 })).unwrap();
+        decorations::add(&mut lib.conn, 2, Some(Slot { shelf_id: 2, start: 4 })).unwrap();
         settings::set(&lib.conn, "theme", "dark").unwrap();
         lib
     }

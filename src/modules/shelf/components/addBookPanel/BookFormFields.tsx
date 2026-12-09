@@ -4,6 +4,7 @@ import type { BookSize } from "../../placement";
 import type { CoverStyle } from "../../types";
 import type { BookForm } from "../../utils/bookForm";
 import "../book/Book.scss";
+import Tooltip from "../../../global/components/tooltip/Tooltip";
 import ColorField from "./ColorField";
 
 interface BookFormFieldsProps {
@@ -86,18 +87,19 @@ function BookFormFields({ form, pageCount, onChange }: BookFormFieldsProps) {
           {COVER_STYLES.map((style) => {
             const selected = form.coverStyle === style.value;
             return (
-              <button
-                key={style.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={style.label}
-                className={`add-book__style${selected ? " add-book__style--selected" : ""}`}
-                onClick={() => onChange({ coverStyle: style.value })}
-              >
-                {/* The same classes as a shelf spine, so the preview is exactly what is shelved. */}
-                <span className={`book book--${style.value.toLowerCase().replace(/_/g, "-")} book--preview`} />
-              </button>
+              <Tooltip key={style.value} label="Select" disabled={selected}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={style.label}
+                  className={`add-book__style${selected ? " add-book__style--selected" : ""}`}
+                  onClick={() => onChange({ coverStyle: style.value })}
+                >
+                  {/* The same classes as a shelf spine, so the preview is exactly what is shelved. */}
+                  <span className={`book book--${style.value.toLowerCase().replace(/_/g, "-")} book--preview`} />
+                </button>
+              </Tooltip>
             );
           })}
         </div>

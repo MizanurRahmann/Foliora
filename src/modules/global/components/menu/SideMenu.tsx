@@ -1,21 +1,28 @@
 import "./Menu.scss";
 
 import { BsJournalPlus } from "react-icons/bs";
-import { TbCategory, TbHome, TbPlant2, TbSettings } from "react-icons/tb";
+import { TbBooks, TbPlant2, TbSettings } from "react-icons/tb";
+import type { IconType } from "react-icons";
 
 import brandLogo from "../../../../assets/images/brand-logo.png";
 
-export type View = "home" | "shelves" | "settings";
+// The menu items that open a panel. Anything else on screen leaves the shelf as the current place.
+export type MenuPanel = "addBook" | "decorations" | "settings";
 
 interface MenuProps {
-  view: View;
-  onNavigate: (view: View) => void;
-  onAddBook: () => void;
-  onAddDecoration: () => void;
+  activePanel: string | null;
+  onShelf: () => void;
+  onOpenPanel: (panel: MenuPanel) => void;
 }
 
-function SideMenu({ view, onNavigate, onAddBook, onAddDecoration }: MenuProps) {
-  const itemClass = (target: View) => `menu-item${view === target ? " menu-item--active" : ""}`;
+const PANEL_ITEMS: { panel: MenuPanel; label: string; Icon: IconType }[] = [
+  { panel: "addBook", label: "Add Book", Icon: BsJournalPlus },
+  { panel: "decorations", label: "Manage Decorative Items", Icon: TbPlant2 },
+  { panel: "settings", label: "Settings", Icon: TbSettings },
+];
+
+function SideMenu({ activePanel, onShelf, onOpenPanel }: MenuProps) {
+  const isMenuPanel = PANEL_ITEMS.some((item) => item.panel === activePanel);
 
   return (
     <>
@@ -24,52 +31,26 @@ function SideMenu({ view, onNavigate, onAddBook, onAddDecoration }: MenuProps) {
       <div className="menu-items">
         <button
           type="button"
-          className={itemClass("home")}
-          aria-label="Home"
-          aria-current={view === "home" ? "page" : undefined}
-          data-tooltip="Home"
-          onClick={() => onNavigate("home")}
+          className={`menu-item${isMenuPanel ? "" : " menu-item--active"}`}
+          aria-label="Shelf"
+          aria-current={isMenuPanel ? undefined : "page"}
+          data-tooltip="Shelf"
+          onClick={onShelf}
         >
-          <TbHome />
+          <TbBooks />
         </button>
-        <button
-          type="button"
-          className={itemClass("shelves")}
-          aria-label="Manage Shelves"
-          aria-current={view === "shelves" ? "page" : undefined}
-          data-tooltip="Manage Shelves"
-          onClick={() => onNavigate("shelves")}
-        >
-          <TbCategory />
-        </button>
-        <button
-          type="button"
-          className="menu-item"
-          aria-label="Add New Book"
-          data-tooltip="Add New Book"
-          onClick={onAddBook}
-        >
-          <BsJournalPlus />
-        </button>
-        <button
-          type="button"
-          className="menu-item"
-          aria-label="Add Decoration"
-          data-tooltip="Add Decoration"
-          onClick={onAddDecoration}
-        >
-          <TbPlant2 />
-        </button>
-        <button
-          type="button"
-          className={itemClass("settings")}
-          aria-label="Settings"
-          aria-current={view === "settings" ? "page" : undefined}
-          data-tooltip="Settings"
-          onClick={() => onNavigate("settings")}
-        >
-          <TbSettings />
-        </button>
+        {PANEL_ITEMS.map(({ panel, label, Icon }) => (
+          <button
+            key={panel}
+            type="button"
+            className={`menu-item${activePanel === panel ? " menu-item--active" : ""}`}
+            aria-label={label}
+            data-tooltip={label}
+            onClick={() => onOpenPanel(panel)}
+          >
+            <Icon />
+          </button>
+        ))}
       </div>
     </>
   );

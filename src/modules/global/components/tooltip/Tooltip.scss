@@ -1,0 +1,68 @@
+// Zero specificity, so the place that uses a tooltip can lay its wrapper out however it needs to.
+:where(.tooltip) {
+    display: inline-flex;
+}
+
+.tooltip {
+    position: relative;
+
+    --tooltip-fill: var(--tooltip-color, var(--tooltip-bg));
+
+    &__label,
+    &__arrow {
+        position: absolute;
+        left: 50%;
+        z-index: 30;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s;
+    }
+
+    &__arrow {
+        bottom: calc(100% + 0.1rem);
+        transform: translateX(-50%);
+        border: 0.3rem solid transparent;
+        border-bottom-width: 0;
+        border-top-color: var(--tooltip-fill);
+    }
+
+    &__label {
+        bottom: calc(100% + 0.4rem);
+        transform: translateX(-50%);
+        padding: 0.25rem 0.6rem;
+        border: none;
+        background: var(--tooltip-fill);
+        color: var(--tooltip-text);
+        font-size: 0.75rem;
+        white-space: nowrap;
+
+        &--action {
+            cursor: pointer;
+
+            &:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+        }
+    }
+
+    &--end &__label {
+        left: auto;
+        right: 0;
+        transform: none;
+    }
+
+    &:hover > &__label,
+    &:hover > &__arrow,
+    &:has(:focus-visible) > &__label,
+    &:has(:focus-visible) > &__arrow,
+    &--open > &__label,
+    &--open > &__arrow {
+        opacity: 1;
+    }
+
+    // Only an offered action can be clicked.
+    &--open > &__label--action {
+        pointer-events: auto;
+    }
+}

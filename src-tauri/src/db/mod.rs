@@ -16,12 +16,15 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0002_decorations.sql"),
     include_str!("../../migrations/0003_top_band_cover.sql"),
     include_str!("../../migrations/0004_narrow_slots.sql"),
+    include_str!("../../migrations/0005_new_decorations.sql"),
+    include_str!("../../migrations/0006_decoration_sizes.sql"),
+    include_str!("../../migrations/0007_retire_hanging_plant.sql"),
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
 
-/// The migration after which shelved items must be re-measured.
-const RESHELVE_AFTER: usize = 4;
+/// The migrations after which shelved items must be re-measured, as they change what an item needs.
+const RESHELVE_AFTER: &[usize] = &[4, 6];
 
 const PRAGMAS: &str = "
     PRAGMA foreign_keys = ON;
@@ -69,7 +72,7 @@ pub fn migrate(conn: &mut Connection, path: Option<&Path>) -> AppResult<()> {
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(current as usize) {
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
-        if index + 1 == RESHELVE_AFTER {
+        if RESHELVE_AFTER.contains(&(index + 1)) {
             reshelve::run(&tx)?;
         }
         // `PRAGMA user_version = N` takes no bound parameters; N is a trusted index.

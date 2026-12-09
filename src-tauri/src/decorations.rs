@@ -93,8 +93,8 @@ mod tests {
     use crate::db::open_in_memory;
     use crate::items::{move_item, swap_books};
 
-    const VASE: i64 = 1; // span 4
-    const CLOCK: i64 = 2; // span 3
+    const VASE: i64 = 6; // Spider Plant, 4 slots
+    const CLOCK: i64 = 2; // Photo Frame 1, 3 slots
 
     fn placement(conn: &Connection, decoration_id: i64) -> (i64, i64, i64, i64) {
         conn.query_row(
@@ -130,8 +130,9 @@ mod tests {
     fn lists_the_active_catalog() {
         let conn = open_in_memory().unwrap();
         let names: Vec<String> = list_catalog(&conn).unwrap().into_iter().map(|e| e.name).collect();
+        // The hanging plant is retired, so it is not offered.
         assert_eq!(names.len(), 6);
-        assert_eq!(names[0], "Classic Vase");
+        assert_eq!(names[0], "Photo Frame 1");
 
         conn.execute("UPDATE decoration_catalog SET is_active = 0 WHERE id = ?1", [CLOCK]).unwrap();
         assert!(list_catalog(&conn).unwrap().iter().all(|e| e.id != CLOCK));
@@ -195,7 +196,7 @@ mod tests {
         conn.execute("UPDATE decoration_catalog SET is_active = 0 WHERE id = ?1", [CLOCK]).unwrap();
         let shelves = shelves::list(&conn).unwrap();
         let decoration = shelves[0].items[0].decoration.as_ref().unwrap();
-        assert_eq!((decoration.id, decoration.asset_key.as_str()), (id, "clock"));
+        assert_eq!((decoration.id, decoration.asset_key.as_str()), (id, "photo-frame-1"));
     }
 
     #[test]

@@ -3,7 +3,7 @@ import { useLayoutEffect, type RefObject } from "react";
 import type { ShelfData } from "../types";
 import { fittingSlots, needsFit } from "../utils/fit";
 
-// Keeps every shelf as many slots long as fit across the window. The width is read from a drawn
+// Keeps every shelf as many slots long as fit across the window. The slot width is read from a drawn
 // shelf, so the stylesheet alone decides how wide a slot is.
 export function useFitShelves(
   container: RefObject<HTMLElement | null>,
@@ -12,10 +12,10 @@ export function useFitShelves(
 ) {
   useLayoutEffect(() => {
     const measure = () => {
-      const shelf = container.current?.querySelector<HTMLElement>(".shelf");
-      const slotWidth = shelf?.querySelector<HTMLElement>(".shelf-space")?.getBoundingClientRect().width;
-      if (!shelf?.clientWidth || !slotWidth) return;
-      const slots = fittingSlots(shelf.clientWidth, slotWidth);
+      const slotWidth = container.current?.querySelector<HTMLElement>(".shelf-space")?.getBoundingClientRect().width;
+      const width = container.current?.clientWidth;
+      if (!width || !slotWidth) return;
+      const slots = fittingSlots(width, slotWidth);
       if (needsFit(shelves, slots)) void fit(slots);
     };
     measure();

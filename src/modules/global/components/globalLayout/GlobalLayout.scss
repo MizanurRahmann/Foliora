@@ -24,7 +24,7 @@
 
     &__bookshelf {
         height: 100vh;
-        overflow-y: auto;
+        overflow: auto;
         background: var(--bg);
 
         // The shelf wall runs to the bottom of the window; the other views stay on the page colour.

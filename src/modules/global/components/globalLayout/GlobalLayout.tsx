@@ -3,15 +3,12 @@ import { createPortal } from "react-dom";
 import "./GlobalLayout.scss";
 
 import AddBookPanel from "../../../shelf/components/addBookPanel/AddBookPanel";
-import type { MenuAnchor } from "../../../shelf/components/book/Book";
-import BookContextMenu from "../../../shelf/components/bookContextMenu/BookContextMenu";
 import BookProblemPanel, { type BookProblem } from "../../../shelf/components/bookPanels/BookProblemPanel";
 import EditBookPanel from "../../../shelf/components/bookPanels/EditBookPanel";
 import RemoveBookPanel from "../../../shelf/components/bookPanels/RemoveBookPanel";
-import ManageShelves from "../../../shelf/components/manageShelves/ManageShelves";
 import Shelf, { type DragInfo } from "../../../shelf/components/shelf/Shelf";
 import ElementsPanel from "../../../decorations/components/ElementsPanel";
-import SettingsView from "../../../settings/SettingsView";
+import SettingsPanel from "../../../settings/SettingsPanel";
 import WelcomePage from "../../../welcome/WelcomePage";
 import Reader from "../../../reader/Reader";
 import { useFitShelves } from "../../../shelf/hooks/useFitShelves";
@@ -20,9 +17,9 @@ import type { AddBookRequest, BookSummary, CatalogEntry, ShelfData, ShelfItem } 
 import { describePlacement, findBook, slotLabel } from "../../../shelf/utils/library";
 import { findItem, layoutsOf } from "../../../shelf/utils/moves";
 import { useActivePanel } from "../../hooks/useActivePanel";
-import SideMenu, { type View } from "../menu/SideMenu";
+import SideMenu from "../menu/SideMenu";
 
-type PanelId = "addBook" | "editBook" | "removeBook" | "bookProblem" | "decorations";
+type PanelId = "addBook" | "editBook" | "removeBook" | "bookProblem" | "decorations" | "settings";
 
 const NOTICE_MS = 5000;
 const MOVED_MS = 800;
@@ -50,7 +47,6 @@ interface Reading {
 }
 
 function GlobalLayout() {
-  const [view, setView] = useState<View>("home");
   const {
     shelves,
     status,
@@ -77,10 +73,7 @@ function GlobalLayout() {
 
   // Kept after a panel closes so its content does not vanish mid-animation.
   const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
-  // The decoration whose context menu is open.
-  const [menu, setMenu] = useState<{ item: ShelfItem; anchor: MenuAnchor } | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const menuOpenerRef = useRef<HTMLElement | null>(null);
   const [drag, setDrag] = useState<DragInfo | null>(null);
   const [movedItemId, setMovedItemId] = useState<number | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
@@ -109,16 +102,6 @@ function GlobalLayout() {
     return () => clearTimeout(timer);
   }, [movedItemId]);
 
-  const openItemMenu = (item: ShelfItem, anchor: MenuAnchor) => {
-    menuOpenerRef.current = document.activeElement as HTMLElement | null;
-    setMenu({ item, anchor });
-  };
-
-  const closeBookMenu = () => {
-    setMenu(null);
-    menuOpenerRef.current?.focus();
-  };
-
   const openBookPanel = (book: BookSummary, panel: PanelId) => {
     setSelectedBookId(book.id);
     openPanel(panel);
@@ -132,7 +115,6 @@ function GlobalLayout() {
       openBookPanel(book, "bookProblem");
       return;
     }
-    setMenu(null);
     setReading({ book, origin });
   };
 
@@ -175,8 +157,8 @@ function GlobalLayout() {
     return null;
   };
 
-  const handleAddDecoration = async (entry: CatalogEntry, at?: { shelfId: number; start: number }) => {
-    const outcome = await addDecoration(entry.id, at);
+  const handleAddDecoration = async (entry: CatalogEntry) => {
+    const outcome = await addDecoration(entry.id);
     if (outcome.error) return outcome.error;
 
     const placed = outcome.shelves
@@ -185,7 +167,6 @@ function GlobalLayout() {
     const place = placed ? placeOf(outcome.shelves, placed.id) : null;
     if (placed) setMovedItemId(placed.id);
     setNotice({ bookId: null, text: `Added ${entry.name} to ${place ?? "your shelves"}` });
-    setView("home");
     return null;
   };
 
@@ -196,18 +177,12 @@ function GlobalLayout() {
     else setNotice({ bookId: null, text: `Removed ${item.decoration.name}` });
   };
 
-  // Only decorations have a context menu; right-clicking a book opens its edit form.
-  const menuItems = (item: ShelfItem) => [
-    { label: "Remove", danger: true, onSelect: () => void handleRemoveDecoration(item) },
-  ];
-
   const handleAddBook = async (request: AddBookRequest) => {
     const outcome = await addBook(request);
     if (outcome.error) return outcome.error;
 
     const place = describePlacement(outcome.shelves, outcome.bookId);
     setNotice({ bookId: outcome.bookId, text: `Added \u201C${request.title}\u201D to ${place ?? "your shelves"}` });
-    setView("home");
     return null;
   };
 
@@ -225,26 +200,12 @@ function GlobalLayout() {
       );
     }
 
-    if (view === "shelves") {
-      return (
-        <ManageShelves
-          shelves={shelves}
-          onCreate={create}
-          onUpdate={update}
-          onReorder={reorder}
-          onDelete={remove}
-        />
-      );
-    }
-
-    if (view === "settings") return <SettingsView onLibraryReplaced={() => void reload()} />;
-
     if (shelves.length === 0) {
       return (
         <div className="global-layout__message">
           <p>You have no shelves yet.</p>
-          <button type="button" className="btn_primary" onClick={() => setView("shelves")}>
-            Manage shelves
+          <button type="button" className="btn_primary" onClick={() => openPanel("settings")}>
+            Add a shelf in Settings
           </button>
         </div>
       );
@@ -259,7 +220,7 @@ function GlobalLayout() {
         highlightedBookId={notice?.bookId ?? null}
         movedItemId={movedItemId}
         onEditBook={(book) => openBookPanel(book, "editBook")}
-        onOpenDecorationMenu={openItemMenu}
+        onRemoveDecoration={(item) => void handleRemoveDecoration(item)}
         onOpenBook={openReader}
         onDragStart={setDrag}
         onDragEnd={() => setDrag(null)}
@@ -281,12 +242,7 @@ function GlobalLayout() {
       inert={welcome !== "done" || undefined}
     >
       <nav className="global-layout__side-menu">
-        <SideMenu
-          view={view}
-          onNavigate={setView}
-          onAddBook={() => openPanel("addBook")}
-          onAddDecoration={() => openPanel("decorations")}
-        />
+        <SideMenu activePanel={activePanel} onShelf={closePanel} onOpenPanel={openPanel} />
       </nav>
 
       <div className="global-layout__inner">
@@ -302,15 +258,16 @@ function GlobalLayout() {
         </div>
       )}
 
-      {menu && (
-        <BookContextMenu
-          x={menu.anchor.x}
-          y={menu.anchor.y}
-          onClose={closeBookMenu}
-          items={menuItems(menu.item)}
-        />
-      )}
-
+      <SettingsPanel
+        isOpen={activePanel === "settings"}
+        onClose={closePanel}
+        shelves={shelves}
+        onCreateShelf={create}
+        onRenameShelf={update}
+        onReorderShelves={reorder}
+        onDeleteShelf={remove}
+        onLibraryReplaced={() => void reload()}
+      />
       <AddBookPanel isOpen={activePanel === "addBook"} onClose={closePanel} onAddBook={handleAddBook} />
       <EditBookPanel
         isOpen={activePanel === "editBook"}

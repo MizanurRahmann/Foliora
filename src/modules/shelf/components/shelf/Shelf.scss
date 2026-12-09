@@ -1,14 +1,17 @@
 .shelf {
     --slot-width: 2.5rem;
 
-    width: 100%;
+    // At least the window wide, longer when it holds more slots than fit.
+    width: max-content;
+    min-width: 100%;
     height: 15rem;
     display: grid;
     grid-template-columns: repeat(var(--capacity), var(--slot-width));
     // 14rem for the items plus the 1rem board, so nothing is cut off at the bottom.
     grid-template-rows: 14rem;
     align-items: end;
-    overflow-x: auto;
+    // Nothing is cut off, so a hanging plant can fall over the shelf below. The page scrolls sideways.
+    overflow: visible;
     background: var(--shelf-bg);
     border-bottom: 1rem solid var(--shelf-board);
 
@@ -42,7 +45,7 @@
 
 // A book's resting place: hovering it lifts the book and offers to open it.
 .shelf__book {
-    position: relative;
+    display: block;
 
     &--thick {
         width: 3rem;
@@ -51,48 +54,12 @@
     > .book {
         transition: transform 0.15s ease-out;
     }
-
-    // The label and its pointer, above the lifted book.
-    &::before,
-    &::after {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity 0.15s;
-    }
-
-    &::before {
-        content: "";
-        bottom: calc(100% + 0.4rem);
-        border: 0.3rem solid transparent;
-        border-bottom-width: 0;
-        border-top-color: var(--tooltip-bg);
-    }
-
-    &::after {
-        content: "Open";
-        bottom: calc(100% + 0.7rem);
-        padding: 0.2rem 0.4rem;
-        background: var(--tooltip-bg);
-        color: var(--tooltip-text);
-        font-size: 0.75rem;
-        white-space: nowrap;
-    }
 }
 
 .shelf:not(.shelf--dragging) .shelf__book {
     &:hover > .book,
     > .book:focus-visible {
         transform: translateY(-0.4rem);
-    }
-
-    &:hover::before,
-    &:hover::after,
-    &:has(> .book:focus-visible)::before,
-    &:has(> .book:focus-visible)::after {
-        opacity: 1;
     }
 }
 

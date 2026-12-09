@@ -337,7 +337,7 @@ mod tests {
         let item = &list(&conn).unwrap()[0].items[0];
         assert!(item.book.is_none());
         let decoration = item.decoration.as_ref().unwrap();
-        assert_eq!((decoration.id, decoration.name.as_str(), decoration.asset_key.as_str()), (1, "Classic Vase", "vase"));
+        assert_eq!((decoration.id, decoration.name.as_str(), decoration.asset_key.as_str()), (1, "Hanging Plant", "hanging-plant"));
     }
 
     #[test]

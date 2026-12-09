@@ -346,8 +346,12 @@ fn seeds_the_decoration_catalog() {
         .map(Result::unwrap)
         .collect();
     let keys: Vec<&str> = rows.iter().map(|(key, _, _)| key.as_str()).collect();
-    assert_eq!(keys, ["vase", "clock", "calendar", "plant", "globe", "photo-frame"]);
-    assert!(rows.iter().all(|(_, span, active)| *span >= 1 && *active == 1));
+    assert_eq!(
+        keys,
+        ["hanging-plant", "photo-frame-1", "photo-frame-2", "photo-frame-3", "pink-pot-plant", "spider-plant", "yellow-pot-plant"]
+    );
+    // Everything is on offer except the hanging plant, which is set aside.
+    assert!(rows.iter().all(|(key, span, active)| *span >= 1 && (*active == 1) == (key != "hanging-plant")));
 }
 
 #[test]
@@ -452,10 +456,37 @@ fn narrowing_the_slots_adds_a_shelf_when_nothing_has_room() {
 }
 
 #[test]
-fn narrowing_the_slots_widens_default_shelves_and_decorations() {
+fn narrowing_the_slots_widens_default_shelves() {
     let conn = old_library(&[]);
     let capacities: i64 = conn.query_row("SELECT MIN(capacity) FROM shelves", [], |r| r.get(0)).unwrap();
     assert_eq!(capacities, 42);
+}
+
+#[test]
+fn the_new_decorations_replace_the_old_ones_and_free_their_places() {
+    let mut conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(PRAGMAS).unwrap();
+    for sql in &MIGRATIONS[..4] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.execute_batch("PRAGMA user_version = 4").unwrap();
+    let book = add_book(&conn, "kept");
+    place(&conn, 1, book, 1, 1).unwrap();
+    conn.execute("INSERT INTO decorations (catalog_id) VALUES (1)", []).unwrap();
+    let old = conn.last_insert_rowid();
+    conn.execute(
+        "INSERT INTO shelf_items (shelf_id, decoration_id, start_slot, span_slots) VALUES (1, ?1, 5, 4)",
+        [old],
+    )
+    .unwrap();
+
+    migrate(&mut conn, None).unwrap();
+
+    let count = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+    assert_eq!(count("SELECT COUNT(*) FROM decorations"), 0);
+    assert_eq!(count("SELECT COUNT(*) FROM shelf_items WHERE decoration_id IS NOT NULL"), 0);
+    assert_eq!(count("SELECT COUNT(*) FROM shelf_items WHERE book_id IS NOT NULL"), 1);
+    assert_eq!(count("SELECT COUNT(*) FROM decoration_catalog WHERE asset_key IN ('vase', 'clock')"), 0);
     let spans: Vec<i64> = conn
         .prepare("SELECT default_span FROM decoration_catalog ORDER BY id")
         .unwrap()
@@ -463,6 +494,65 @@ fn narrowing_the_slots_widens_default_shelves_and_decorations() {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    // Vase, clock, calendar, plant, globe, photo frame.
-    assert_eq!(spans, [4, 3, 3, 5, 4, 3]);
+    assert_eq!(spans, [5, 3, 3, 3, 4, 4, 4]);
+}
+
+#[test]
+fn resizing_the_decorations_moves_a_neighbour_that_would_overlap() {
+    let conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(PRAGMAS).unwrap();
+    for sql in &MIGRATIONS[..5] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.execute_batch("PRAGMA user_version = 5").unwrap();
+    // The hanging plant (catalog 1) was 4 slots wide, with a book right after it.
+    conn.execute("INSERT INTO decorations (catalog_id) VALUES (1)", []).unwrap();
+    let plant = conn.last_insert_rowid();
+    conn.execute(
+        "INSERT INTO shelf_items (shelf_id, decoration_id, start_slot, span_slots) VALUES (1, ?1, 1, 4)",
+        [plant],
+    )
+    .unwrap();
+    let book = add_book(&conn, "next to it");
+    place(&conn, 1, book, 5, 1).unwrap();
+
+    // Just this step; the plant is retired by the next migration.
+    conn.execute_batch(MIGRATIONS[5]).unwrap();
+    reshelve::run(&conn).unwrap();
+
+    let at: Vec<(i64, i64)> = conn
+        .prepare("SELECT start_slot, span_slots FROM shelf_items WHERE shelf_id = 1 ORDER BY start_slot")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(at, [(1, 5), (6, 1)]);
+}
+
+#[test]
+fn the_hanging_plant_is_retired_and_removed_from_shelves() {
+    let mut conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(PRAGMAS).unwrap();
+    for sql in &MIGRATIONS[..6] {
+        conn.execute_batch(sql).unwrap();
+    }
+    conn.execute_batch("PRAGMA user_version = 6").unwrap();
+    for (catalog, start) in [(1, 1), (2, 7)] {
+        conn.execute("INSERT INTO decorations (catalog_id) VALUES (?1)", [catalog]).unwrap();
+        let decoration = conn.last_insert_rowid();
+        conn.execute(
+            "INSERT INTO shelf_items (shelf_id, decoration_id, start_slot, span_slots) VALUES (1, ?1, ?2, 3)",
+            [decoration, start],
+        )
+        .unwrap();
+    }
+
+    migrate(&mut conn, None).unwrap();
+
+    let count = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+    // Only the photo frame is left on the shelf, and the plant stays in the catalog, switched off.
+    assert_eq!(count("SELECT COUNT(*) FROM shelf_items WHERE decoration_id IS NOT NULL"), 1);
+    assert_eq!(count("SELECT is_active FROM decoration_catalog WHERE asset_key = 'hanging-plant'"), 0);
+    assert_eq!(count("SELECT COUNT(*) FROM decoration_catalog WHERE is_active = 1"), 6);
 }
